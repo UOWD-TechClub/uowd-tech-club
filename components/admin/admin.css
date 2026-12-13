@@ -909,14 +909,18 @@ html[data-theme="dark"] .adm {
 .adm-tile,
 .adm-bento-inbox,
 .adm-bento-bottom > .adm-panel,
-.adm-preview-card {
+.adm-preview-card,
+.adm-teams-card,
+.adm-teams-grid > .adm-panel {
   position: relative;
 }
 
 .adm-tile::after,
 .adm-bento-inbox::after,
 .adm-bento-bottom > .adm-panel::after,
-.adm-preview-card::after {
+.adm-preview-card::after,
+.adm-teams-card::after,
+.adm-teams-grid > .adm-panel::after {
   position: absolute;
   right: -1px;
   bottom: -1px;
@@ -2063,6 +2067,12 @@ html[data-theme="dark"] .adm {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+/* Each list's card: brand-blue outline and the cards' 14px cut corner. */
+.adm-teams-grid > .adm-panel {
+  border-color: var(--adm-line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 
 .adm-teams-group + .adm-teams-group {
