@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
+import { ThemedImage } from "@/components/site/ThemedImage";
 import { getAdmin } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,7 +18,8 @@ export default async function LoginPage() {
   return (
     <main className="adm-login">
       <section className="adm-login-photo" aria-hidden="true">
-        <Image
+        {/* Swaps to the photo's night-graded copy in the dark theme. */}
+        <ThemedImage
           src="/images/hero/utc-hero-hackathon.avif"
           alt=""
           fill

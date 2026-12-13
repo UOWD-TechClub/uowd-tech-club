@@ -15,6 +15,15 @@
   --adm-green: #1fa463;
   --adm-amber: #f0a20b;
   --adm-red: #d7263d;
+  /* Text and marks on an accent-coloured surface (buttons, the selected row). */
+  --adm-on-accent: #ffffff;
+  --adm-panel-hover: #f8f9ff;
+  --adm-placeholder: #8a91ad;
+  --adm-track: #b9bfd8;
+  --adm-flash-text: #106b3e;
+  /* The sign-in page: the fade under the photo's heading, and the grid behind the form. */
+  --adm-fade: 16 66 214;
+  --adm-grid: rgb(16 66 214 / 0.09);
   --adm-cut: 10px;
 
   min-height: 100vh;
@@ -24,6 +33,32 @@
   font-size: 15px;
   line-height: 1.45;
   overflow-wrap: normal;
+}
+
+/* Dark theme, following the site's (html[data-theme="dark"], set by its
+   theme toggle): night surfaces, white type and the neon accent, the way the
+   public site maps its own colours (see "Dark theme" in app/globals.css). */
+html[data-theme="dark"] .adm {
+  --adm-bg: #0e1417;
+  --adm-panel: #151d21;
+  --adm-panel-hover: #1e282d;
+  --adm-ink: #ffffff;
+  --adm-muted: #9aa7ae;
+  --adm-cobalt: #d5f84b;
+  --adm-blue: #e6ff7a;
+  --adm-line: rgb(255 255 255 / 0.12);
+  --adm-line-strong: rgb(255 255 255 / 0.32);
+  --adm-wash: rgb(213 248 75 / 0.07);
+  --adm-green: #4fd68e;
+  --adm-amber: #ffc247;
+  --adm-red: #ff6b7d;
+  --adm-on-accent: #0e1417;
+  --adm-placeholder: #6d7a81;
+  --adm-track: #3a474e;
+  --adm-flash-text: #8ff0b8;
+  --adm-fade: 14 20 23;
+  --adm-grid: rgb(255 255 255 / 0.05);
+  color-scheme: dark;
 }
 
 .adm *,
@@ -155,7 +190,7 @@
   padding: 0 5px;
   place-items: center;
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
   font-size: 11px;
   font-weight: 700;
 }
@@ -187,7 +222,7 @@
   padding: 0 22px;
   border: 0;
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 14px;
@@ -401,7 +436,7 @@
 
 .adm-chip[aria-current="true"] {
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
 }
 
@@ -447,7 +482,7 @@
 
 .adm-row[aria-current="true"] td {
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
 }
 
 /* The selected row's cut corner, drawn over its last cell. */
@@ -515,8 +550,8 @@
 }
 
 .adm-row[aria-current="true"] .adm-tag {
-  border-color: #ffffff;
-  background: #ffffff;
+  border-color: var(--adm-on-accent);
+  background: var(--adm-on-accent);
 }
 
 .adm-status {
@@ -552,7 +587,7 @@
 }
 
 .adm-row[aria-current="true"] .adm-status[data-status="read"]::before {
-  box-shadow: inset 0 0 0 1px #ffffff;
+  box-shadow: inset 0 0 0 1px var(--adm-on-accent);
 }
 
 /* --- Forms ------------------------------------------------------------------- */
@@ -611,7 +646,7 @@
 
 .adm-input::placeholder,
 .adm-textarea::placeholder {
-  color: #8a91ad;
+  color: var(--adm-placeholder);
 }
 
 .adm-input-title {
@@ -686,7 +721,7 @@
   padding: 12px 16px;
   border: 1px solid var(--adm-green);
   background: rgb(31 164 99 / 0.08);
-  color: #106b3e;
+  color: var(--adm-flash-text);
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.04em;
@@ -716,7 +751,7 @@
   width: 52px;
   height: 28px;
   border-radius: 999px;
-  background: #b9bfd8;
+  background: var(--adm-track);
   transition: background-color 0.15s ease;
 }
 
@@ -768,7 +803,7 @@
 
 .adm-segment label:has(input:checked) {
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
 }
 
 .adm-segment label:has(input:focus-visible) {
@@ -828,7 +863,7 @@
 }
 
 .adm-dropzone[data-over] {
-  background: rgb(16 66 214 / 0.14);
+  background: color-mix(in srgb, var(--adm-cobalt) 16%, transparent);
 }
 
 /* --- Live preview (the site's news card) --------------------------------------- */
@@ -885,7 +920,7 @@
 }
 
 .adm-stat:hover {
-  background: #f8f9ff;
+  background: var(--adm-panel-hover);
 }
 
 .adm-stat-value {
@@ -1089,7 +1124,7 @@
 .adm-login-photo-tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(16 66 214 / 0.92) 0%, rgb(16 66 214 / 0.55) 26%, rgb(16 66 214 / 0) 55%);
+  background: linear-gradient(to top, rgb(var(--adm-fade) / 0.92) 0%, rgb(var(--adm-fade) / 0.55) 26%, rgb(var(--adm-fade) / 0) 55%);
 }
 
 .adm-login-photo-copy {
@@ -1153,8 +1188,8 @@
   /* The site's grid, in faint cobalt, behind the form. */
   background-color: var(--adm-bg);
   background-image:
-    linear-gradient(rgb(16 66 214 / 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(16 66 214 / 0.09) 1px, transparent 1px);
+    linear-gradient(var(--adm-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--adm-grid) 1px, transparent 1px);
   background-position: -1px -1px;
   background-size: 48px 48px;
   box-shadow: -24px 0 60px rgb(16 20 24 / 0.18);
@@ -1270,7 +1305,7 @@
   border: 0;
   border-radius: 0;
   outline: none;
-  background: #ffffff;
+  background: var(--adm-panel);
   color: var(--adm-ink);
   font-family: var(--font-mono);
   font-size: 15px;
@@ -1316,7 +1351,7 @@
   margin-top: 6px;
   border: 0;
   background: var(--adm-cobalt);
-  color: #ffffff;
+  color: var(--adm-on-accent);
   cursor: pointer;
   font-family: var(--font-display);
   font-size: 21px;
@@ -1348,7 +1383,7 @@
   margin: 0;
   padding: 12px 16px;
   border-left: 4px solid var(--adm-cobalt);
-  background: #ffffff;
+  background: var(--adm-panel);
   color: var(--adm-ink);
   font-size: 14px;
   animation: adm-login-step 0.5s var(--adm-login-ease) both;
