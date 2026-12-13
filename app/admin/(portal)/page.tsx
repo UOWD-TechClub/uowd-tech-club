@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminTitle } from "@/components/admin/Brand";
 import { MiniBars, Sparkline } from "@/components/admin/OverviewCharts";
+import { sampleActivity, sampleMessages, type SampleActivity, type SampleMessage } from "@/components/admin/overviewSamples";
 import type { ClubEvent } from "@/components/events/eventData";
 import { todayInDubai } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
@@ -106,12 +107,15 @@ export default async function OverviewPage() {
   ];
   const photos = photoItems.reduce((sum, item) => sum + item.count, 0);
 
-  const unread = messages.filter((message) => !message.read_at);
+  // Sample rows until the real inbox and log have something in them.
+  const inbox: SampleMessage[] = messages.length ? messages : sampleMessages();
+  const log: SampleActivity[] = activity.length ? activity : sampleActivity();
+  const unread = inbox.filter((message) => !message.read_at);
   // Messages received on each of the last 14 days.
   const todayNoon = Date.parse(`${today}T12:00:00+04:00`);
   const perDay = Array.from({ length: 14 }, (_, i) => {
     const key = dayKey.format(todayNoon - (13 - i) * DAY);
-    return messages.filter((message) => dayKey.format(message.created_at) === key).length;
+    return inbox.filter((message) => dayKey.format(message.created_at) === key).length;
   });
 
   const perTeam = [
@@ -209,12 +213,12 @@ export default async function OverviewPage() {
           <h2 id="inbox-title" className="adm-section-title">
             Inbox <Link href="/admin/inbox" className="adm-btn adm-btn-ghost adm-btn-sm">Open</Link>
           </h2>
-          {messages.length ? (
+          {inbox.length ? (
             <ul className="adm-mini-inbox">
-              {messages.slice(0, 4).map((message) => (
+              {inbox.slice(0, 4).map((message) => (
                 <li key={message.id}>
                   <span className="adm-mini-dot" data-unread={!message.read_at || undefined} aria-label={message.read_at ? undefined : "Unread"} />
-                  <Link href={`/admin/inbox?open=${message.id}`} className="adm-mini-inbox-link">
+                  <Link href={message.id.startsWith("sample-") ? "/admin/inbox" : `/admin/inbox?open=${message.id}`} className="adm-mini-inbox-link">
                     <span className="adm-mini-inbox-topic">{message.topic}</span>
                     <span className="adm-mini-inbox-from">From: {message.name}</span>
                   </Link>
@@ -241,9 +245,9 @@ export default async function OverviewPage() {
 
         <section className="adm-panel" aria-labelledby="activity-title">
           <h2 id="activity-title" className="adm-section-title">Recent activity</h2>
-          {activity.length ? (
+          {log.length ? (
             <ul className="adm-log">
-              {activity.map((entry) => (
+              {log.map((entry) => (
                 <li key={entry.id}>
                   <time dateTime={new Date(entry.at).toISOString()}>{stamp(entry.at, today)}</time>
                   <span>
