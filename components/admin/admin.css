@@ -1928,22 +1928,48 @@ html[data-theme="dark"] .adm {
 
 /* --- Teams: the card wall (TeamsEditor.tsx) ------------------------------------------------ */
 
-/* The team dropdown and the search, side by side. */
+/* The page's top row: the team dropdown and the search on the left, the
+   save status and Publish on the right (the heading is for screen readers only). */
+.adm-form > .adm-teams-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 32px 0 0;
+}
+
+/* The team dropdown and the search, side by side; they give up width before wrapping. */
 .adm-teams-tools {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .adm-teams-filter {
-  width: 300px;
-  max-width: 100%;
+  flex: 0 1 260px;
+  min-width: 0;
   cursor: pointer;
 }
 
 .adm-teams-search {
-  max-width: 280px;
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.adm-teams-head > .adm-head-end {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  .adm-form > .adm-teams-head,
+  .adm-teams-tools {
+    flex-wrap: wrap;
+  }
+
+  .adm-teams-filter,
+  .adm-teams-search {
+    flex-basis: 100%;
+  }
 }
 
 /* Card art, scaled into a portrait frame. */

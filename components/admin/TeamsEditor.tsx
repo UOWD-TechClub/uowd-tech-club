@@ -141,7 +141,7 @@ function ProjectGroups({ groups, onChange, query }: { groups: ProjectGroup[]; on
 /** Which part of the page shows: everyone (null), one team (its board and executives), or only the executives. */
 type Filter = TeamBoardKey | "executives" | null;
 
-/** `title` is the page heading: the editor puts its save status and Publish beside it. */
+/** `title` is the page heading, kept for screen readers; the filter, search, save status and Publish share one row. */
 export function TeamsEditor({ title, initial, version: initialVersion }: { title: ReactNode; initial: TeamsDoc; version: number }) {
   const [doc, setDoc] = useState(initial);
   const [version, setVersion] = useState(initialVersion);
@@ -200,8 +200,21 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
     <form action={action} className="adm-form">
       <input type="hidden" name="teams" value={JSON.stringify(doc)} />
       <input type="hidden" name="version" value={version} />
-      <div className="adm-head">
-        {title}
+      {/* The page heading stays for screen readers; the row shows the filter, search and Publish. */}
+      <div className="adm-sr">{title}</div>
+      <div className="adm-head adm-teams-head">
+        <div className="adm-teams-tools">
+          <select className="adm-select adm-teams-filter" aria-label="Show team" value={filter ?? ""} onChange={(e) => setFilter((e.target.value || null) as Filter)}>
+            <option value="">All teams ({TEAM_BOARDS.reduce((sum, board) => sum + teamCount(doc, board.key, board.slugs), 0)})</option>
+            {TEAM_BOARDS.map((board) => (
+              <option key={board.key} value={board.key}>
+                {shortName(board.heading)} ({teamCount(doc, board.key, board.slugs)})
+              </option>
+            ))}
+            <option value="executives">Executives ({executiveCount(doc)})</option>
+          </select>
+          <input className="adm-input adm-teams-search" type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
         <div className="adm-head-end">
           <span className="adm-status-text" data-dirty={dirty || undefined}>
             {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
@@ -212,19 +225,6 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
         </div>
       </div>
       <FormMessage error={state.error} />
-
-      <div className="adm-teams-tools">
-        <select className="adm-select adm-teams-filter" aria-label="Show team" value={filter ?? ""} onChange={(e) => setFilter((e.target.value || null) as Filter)}>
-          <option value="">All teams ({TEAM_BOARDS.reduce((sum, board) => sum + teamCount(doc, board.key, board.slugs), 0)})</option>
-          {TEAM_BOARDS.map((board) => (
-            <option key={board.key} value={board.key}>
-              {shortName(board.heading)} ({teamCount(doc, board.key, board.slugs)})
-            </option>
-          ))}
-          <option value="executives">Executives ({executiveCount(doc)})</option>
-        </select>
-        <input className="adm-input adm-teams-search" type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
-      </div>
 
       <>
         {boards.map((board) => (
