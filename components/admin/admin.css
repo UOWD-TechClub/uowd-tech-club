@@ -2075,6 +2075,11 @@ html[data-theme="dark"] .adm {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 
+/* Each card's heading (Programming, AI, …) in the brand blue. */
+.adm-teams-grid > .adm-panel > .adm-section-title {
+  color: var(--adm-cobalt);
+}
+
 .adm-teams-group + .adm-teams-group {
   margin-top: 18px;
   padding-top: 18px;
