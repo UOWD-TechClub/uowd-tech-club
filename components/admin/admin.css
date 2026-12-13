@@ -18,6 +18,8 @@
   /* Text and marks on an accent-coloured surface (buttons, the selected row). */
   --adm-on-accent: #ffffff;
   --adm-panel-hover: #f8f9ff;
+  /* Outlined buttons' hover fill: the brand's light blue. */
+  --adm-hover-fill: var(--tertiary, #edefff);
   --adm-placeholder: #8a91ad;
   --adm-track: #b9bfd8;
   --adm-flash-text: #106b3e;
@@ -42,6 +44,7 @@ html[data-theme="dark"] .adm {
   --adm-bg: #0e1417;
   --adm-panel: #151d21;
   --adm-panel-hover: #1e282d;
+  --adm-hover-fill: rgb(213 248 75 / 0.12);
   --adm-ink: #ffffff;
   --adm-muted: #9aa7ae;
   --adm-cobalt: #d5f84b;
@@ -235,7 +238,7 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-btn:hover {
-  background: var(--adm-blue);
+  background-color: var(--adm-blue);
 }
 
 .adm-btn:disabled {
@@ -245,12 +248,14 @@ html[data-theme="dark"] .adm {
 
 .adm-btn-ghost {
   border: 1px solid var(--adm-line-strong);
-  background: linear-gradient(var(--adm-wash), var(--adm-wash)) no-repeat left / 0% 100%;
+  background: linear-gradient(var(--adm-hover-fill), var(--adm-hover-fill)) no-repeat left / 0% 100%;
   color: var(--adm-cobalt);
   clip-path: none;
 }
 
+/* The brand's light blue sweeps in from the left. */
 .adm-btn-ghost:hover {
+  background-color: transparent;
   background-size: 100% 100%;
 }
 
