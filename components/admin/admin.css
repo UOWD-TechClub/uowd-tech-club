@@ -2101,3 +2101,182 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
+
+/* --- Admins: tabs for the list, adding an admin and your password (AdminsTabs.tsx) --------- */
+
+.adm-admins-intro {
+  margin-bottom: 28px;
+  font-size: 15px;
+}
+
+/* Three equal tabs between brand-blue rules; the open one is underlined in cobalt. */
+.adm-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--adm-line-strong);
+  border-bottom: 1px solid var(--adm-line-strong);
+}
+
+.adm-tab {
+  position: relative;
+  min-height: 68px;
+  padding: 0 20px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-tab:hover {
+  background: var(--adm-wash);
+}
+
+.adm-tab[aria-selected="true"] {
+  font-weight: 700;
+}
+
+.adm-tab[aria-selected="true"]::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 4px;
+  background: var(--adm-cobalt);
+  content: "";
+}
+
+.adm-tab-panel {
+  padding-top: 36px;
+}
+
+/* The forms keep a readable width instead of stretching across the page. */
+.adm-tab-form {
+  max-width: 720px;
+}
+
+/* The search sits on the right above the table. */
+.adm-admins-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 32px;
+}
+
+.adm-admins-search {
+  position: relative;
+  display: block;
+  width: min(420px, 100%);
+}
+
+.adm-admins-search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--adm-ink);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.adm-admins-search .adm-input {
+  min-height: 52px;
+  padding-left: 48px;
+}
+
+.adm-admins-table td {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.adm-admin-cell {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* The admin's initials on a cobalt square. */
+.adm-monogram {
+  display: inline-grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.adm-admin-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+}
+
+.adm-admin-email {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.adm-admins-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Remove keeps the buttons' cut corner, with a red diagonal closing its outline. */
+.adm-btn-danger.adm-admins-remove {
+  position: relative;
+  min-width: 170px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.adm-admins-remove::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  background: var(--adm-red);
+  clip-path: polygon(0 100%, 100% 0, calc(100% - 2px) 0, 0 calc(100% - 2px));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-admins-none {
+  padding: 32px 12px;
+  color: var(--adm-muted);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .adm-tab {
+    min-height: 56px;
+    padding: 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+
+  .adm-admins-search {
+    width: 100%;
+  }
+
+  .adm-monogram {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .adm-btn-danger.adm-admins-remove {
+    min-width: 0;
+  }
+}
