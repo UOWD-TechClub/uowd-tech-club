@@ -1918,16 +1918,23 @@ html[data-theme="dark"] .adm {
   }
 }
 
-/* A save bar that stays under the top bar while a long form scrolls. */
+/* A save bar that stays at the top while a long form scrolls: under the
+   phones' 56px strip, or flush with the top on desktop, where there is none. */
 .adm-sticky {
   position: sticky;
-  top: 74px;
+  top: 66px;
   z-index: 5;
   align-items: center;
   margin: 0;
   padding: 14px 0;
   border-bottom: 1px solid var(--adm-line);
   background: var(--adm-bg);
+}
+
+@media (min-width: 768px) {
+  .adm-sticky {
+    top: 0;
+  }
 }
 
 /* --- Teams: the card wall (TeamsEditor.tsx) ------------------------------------------------ */

@@ -205,6 +205,7 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   margin: 0;
 }
 
+.adm-side-toggle,
 .adm-side-signout {
   cursor: pointer;
 }
@@ -227,7 +228,7 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   fill: var(--sidebar-primary);
 }
 
-/* --- The strip above each page: trigger and section name ------------------------ */
+/* --- The strip above each page on phones: the button that opens the sheet ------- */
 
 .adm-inset {
   min-width: 0;
@@ -269,27 +270,18 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   height: 18px;
 }
 
-.adm-crumb {
-  display: flex;
-  gap: 10px;
-  margin: 0;
-  color: var(--adm-muted);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.adm-crumb-current {
-  color: var(--adm-cobalt);
-  font-weight: 700;
-}
-
 @media (max-width: 760px) {
   .adm-strip {
     min-height: 56px;
     padding: 0 18px;
+  }
+}
+
+/* From shadcn's mobile breakpoint (768px) up, the sidebar is always on the
+   page and folds from its own footer, so the strip goes. */
+@media (min-width: 768px) {
+  .adm-strip {
+    display: none;
   }
 }
 

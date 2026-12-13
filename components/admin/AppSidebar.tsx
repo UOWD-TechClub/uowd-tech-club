@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   LogOut,
   Newspaper,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -53,9 +55,13 @@ export function isCurrent(pathname: string, href: string) {
  *  as a sheet on phones. */
 export function AppSidebar({ unread }: { unread: number }) {
   const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
   // On a phone the sheet closes once a section is picked.
   const close = () => isMobile && setOpenMobile(false);
+  // The fold toggle lives in the footer; in the phone sheet it closes the sheet.
+  const folded = !isMobile && state === "collapsed";
+  const toggleLabel = isMobile ? "Close menu" : folded ? "Expand sidebar" : "Collapse sidebar";
+  const ToggleIcon = folded ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <Sidebar collapsible="icon" className="adm-side">
@@ -111,6 +117,17 @@ export function AppSidebar({ unread }: { unread: number }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
+              type="button"
+              onClick={toggleSidebar}
+              tooltip={{ children: toggleLabel, className: "adm-side-tip", sideOffset: 10 }}
+              className={`adm-side-link adm-side-toggle ${RAIL}`}
+            >
+              <ToggleIcon aria-hidden="true" />
+              <span>{toggleLabel}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
               asChild
               tooltip={{ children: "View site", className: "adm-side-tip", sideOffset: 10 }}
               className={`adm-side-link ${RAIL}`}
@@ -138,18 +155,5 @@ export function AppSidebar({ unread }: { unread: number }) {
 
       <SidebarRail />
     </Sidebar>
-  );
-}
-
-/** The section name beside the trigger, in the top strip of the page. */
-export function AdminCrumb() {
-  const pathname = usePathname();
-  const link = ADMIN_LINKS.find(({ href }) => isCurrent(pathname, href));
-  return (
-    <p className="adm-crumb">
-      <span>Admin</span>
-      <span aria-hidden="true">/</span>
-      <span className="adm-crumb-current">{link?.label ?? "Overview"}</span>
-    </p>
   );
 }

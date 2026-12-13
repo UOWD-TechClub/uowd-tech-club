@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { AdminCrumb, AppSidebar } from "@/components/admin/AppSidebar";
+import { AppSidebar } from "@/components/admin/AppSidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requireAdmin } from "@/lib/auth/session";
 import { unreadCount } from "@/lib/cms/inbox";
@@ -25,9 +25,10 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
     >
       <AppSidebar unread={unread} />
       <SidebarInset className="adm-inset">
+        {/* Phones only: the sidebar is a hidden sheet there, so this opens it.
+            On desktop the fold toggle sits in the sidebar's footer. */}
         <header className="adm-strip">
           <SidebarTrigger className="adm-trigger" />
-          <AdminCrumb />
         </header>
         <div className="adm-main">{children}</div>
       </SidebarInset>
