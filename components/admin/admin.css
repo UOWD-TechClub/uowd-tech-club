@@ -2151,9 +2151,26 @@ html[data-theme="dark"] .adm {
   padding-top: 36px;
 }
 
-/* The forms keep a readable width instead of stretching across the page. */
+/* The forms keep a readable width, centred on the page. */
 .adm-tab-form {
   max-width: 720px;
+  margin-inline: auto;
+}
+
+/* The submit button, centred under the fields at the half width it had. */
+.adm-tab-form .adm-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.adm-tab-form .adm-actions .adm-btn {
+  width: 50%;
+}
+
+@media (max-width: 560px) {
+  .adm-tab-form .adm-actions .adm-btn {
+    width: 100%;
+  }
 }
 
 /* The search sits on the right above the table. */
