@@ -58,7 +58,8 @@ export function AppSidebar({ unread }: { unread: number }) {
   const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
   // On a phone the sheet closes once a section is picked.
   const close = () => isMobile && setOpenMobile(false);
-  // The fold toggle lives in the footer; in the phone sheet it closes the sheet.
+  // The fold toggle sits beside the wordmark (alone on the folded rail); in
+  // the phone sheet it closes the sheet.
   const folded = !isMobile && state === "collapsed";
   const toggleLabel = isMobile ? "Close menu" : folded ? "Expand sidebar" : "Collapse sidebar";
   const ToggleIcon = folded ? PanelLeftOpen : PanelLeftClose;
@@ -69,13 +70,13 @@ export function AppSidebar({ unread }: { unread: number }) {
         <Link href="/admin" className="adm-side-brand" aria-label="UTC admin portal home" onClick={close}>
           <span className="adm-brand-mark">
             <span className="adm-side-brand-full">UTC</span>
-            <span className="adm-side-brand-short" aria-hidden="true">
-              U
-            </span>
             <span className="adm-brand-underscore" aria-hidden="true" />
           </span>
           <span className="adm-side-brand-word">Admin</span>
         </Link>
+        <button type="button" className="adm-side-toggle" onClick={toggleSidebar} aria-label={toggleLabel} title={toggleLabel}>
+          <ToggleIcon aria-hidden="true" />
+        </button>
       </SidebarHeader>
 
       <SidebarContent>
@@ -115,17 +116,6 @@ export function AppSidebar({ unread }: { unread: number }) {
 
       <SidebarFooter className="adm-side-foot">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              type="button"
-              onClick={toggleSidebar}
-              tooltip={{ children: toggleLabel, className: "adm-side-tip", sideOffset: 10 }}
-              className={`adm-side-link adm-side-toggle ${RAIL}`}
-            >
-              <ToggleIcon aria-hidden="true" />
-              <span>{toggleLabel}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild

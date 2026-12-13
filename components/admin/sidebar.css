@@ -31,10 +31,13 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
 
 /* --- Wordmark ------------------------------------------------------------- */
 
+/* The wordmark on the left, the fold toggle on the right. */
 .adm-side-head {
-  justify-content: center;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   min-height: 64px;
-  padding: 0;
+  padding: 0 14px 0 0;
   border-bottom: 1px solid var(--sidebar-border);
 }
 
@@ -69,24 +72,38 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   background: currentColor;
 }
 
-.adm-side-brand-short {
-  display: none;
+/* The fold toggle: the bare icon in the brand colour, no box. */
+.adm-side-toggle {
+  display: inline-grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sidebar-primary);
+  cursor: pointer;
+  transition: opacity 160ms ease;
 }
 
-/* Folded to the rail: "U_" alone, centred. */
-[data-collapsible="icon"] .adm-side-brand {
+.adm-side-toggle:hover {
+  opacity: 0.7;
+}
+
+.adm-side-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Folded to the rail: only the toggle, centred; the wordmark hides. */
+[data-collapsible="icon"] .adm-side-head {
   justify-content: center;
   padding: 0;
-  font-size: 22px;
 }
 
-[data-collapsible="icon"] .adm-side-brand-full,
-[data-collapsible="icon"] .adm-side-brand-word {
+[data-collapsible="icon"] .adm-side-brand {
   display: none;
-}
-
-[data-collapsible="icon"] .adm-side-brand-short {
-  display: inline;
 }
 
 /* --- Links ------------------------------------------------------------------ */
@@ -205,7 +222,6 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   margin: 0;
 }
 
-.adm-side-toggle,
 .adm-side-signout {
   cursor: pointer;
 }
