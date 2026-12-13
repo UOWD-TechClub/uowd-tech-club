@@ -27,7 +27,6 @@ export default async function LoginPage() {
           className="adm-login-photo-img"
         />
         <div className="adm-login-photo-tint" />
-        <div className="adm-login-photo-grid" />
         <div className="adm-login-photo-copy">
           <p className="adm-login-photo-title">
             <span>Built by</span>
