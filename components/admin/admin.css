@@ -1951,8 +1951,9 @@ html[data-theme="dark"] .adm {
   cursor: pointer;
 }
 
+/* The search takes all the room up to the save status. */
 .adm-teams-search {
-  flex: 0 1 280px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 
