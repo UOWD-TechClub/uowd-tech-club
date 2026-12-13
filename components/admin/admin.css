@@ -2157,6 +2157,62 @@ html[data-theme="dark"] .adm {
   margin-inline: auto;
 }
 
+/* Each form as a card: brand-blue outline with the cards' 14px cut corner,
+   a cobalt title bar, and the labels above their fields. */
+.adm-form-card {
+  position: relative;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.adm-form-card::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  background: var(--adm-line-strong);
+  clip-path: polygon(0 100%, 100% 0, calc(100% - 2px) 0, 0 calc(100% - 2px));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-form-card-title {
+  margin: 0;
+  padding: 18px 32px;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.adm-form-card-body {
+  padding: 28px 32px 32px;
+}
+
+.adm-form-card .adm-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.adm-form-card .adm-field > label {
+  padding-top: 0;
+}
+
+@media (max-width: 560px) {
+  .adm-form-card-title {
+    padding: 16px 20px;
+  }
+
+  .adm-form-card-body {
+    padding: 22px 20px 24px;
+  }
+}
+
 /* The submit button, centred under the fields at the half width it had. */
 .adm-tab-form .adm-actions {
   display: flex;

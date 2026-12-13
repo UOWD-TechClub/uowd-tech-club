@@ -148,13 +148,23 @@ export function AdminsTabs({
         </table>
       </div>
 
-      <div role="tabpanel" id={`${base}-panel-add`} aria-labelledby={`${base}-tab-add`} hidden={tab !== "add"} className="adm-tab-panel adm-tab-form">
-        <AddAdminForm />
+      <div role="tabpanel" id={`${base}-panel-add`} aria-labelledby={`${base}-tab-add`} hidden={tab !== "add"} className="adm-tab-panel">
+        <div className="adm-tab-form adm-form-card">
+          <h2 className="adm-form-card-title">Add an admin</h2>
+          <div className="adm-form-card-body">
+            <AddAdminForm />
+          </div>
+        </div>
       </div>
 
-      <div role="tabpanel" id={`${base}-panel-password`} aria-labelledby={`${base}-tab-password`} hidden={tab !== "password"} className="adm-tab-panel adm-tab-form">
-        {passwordChanged && <p className="adm-flash" style={{ marginBottom: 16 }}>Password changed.</p>}
-        <ChangePasswordForm />
+      <div role="tabpanel" id={`${base}-panel-password`} aria-labelledby={`${base}-tab-password`} hidden={tab !== "password"} className="adm-tab-panel">
+        <div className="adm-tab-form adm-form-card">
+          <h2 className="adm-form-card-title">Your password</h2>
+          <div className="adm-form-card-body">
+            {passwordChanged && <p className="adm-flash" style={{ marginBottom: 16 }}>Password changed.</p>}
+            <ChangePasswordForm />
+          </div>
+        </div>
       </div>
     </>
   );
