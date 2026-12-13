@@ -1,0 +1,301 @@
+/* The admin portal's sidebar: shadcn's <Sidebar> (components/ui/sidebar.tsx)
+   in the brand's look — the wordmark, JetBrains Mono labels, cobalt lines and
+   cut corners, the same as the rest of the portal. Colours come from the
+   --sidebar-* tokens in app/globals.css (light and dark), not from .adm's own,
+   because the phone sheet and the tooltips are portalled outside .adm.
+
+   These rules are unlayered, so they win over the primitives' Tailwind
+   utilities. The folded rail's button sizes are the exception: shadcn marks
+   them !important inside a layer, which beats any unlayered rule, so they are
+   overridden with Tailwind classes in AppSidebar.tsx instead. */
+
+/* --- Frame ------------------------------------------------------------------ */
+
+.adm-side[data-slot="sidebar-container"] {
+  border-color: var(--sidebar-border);
+}
+
+/* On phones the sidebar is a sheet from the left. */
+[data-slot="sidebar"][data-mobile="true"] {
+  border-right: 1px solid var(--sidebar-border);
+  box-shadow: none;
+}
+
+[data-slot="sheet-overlay"] {
+  background: rgb(16 66 214 / 0.32);
+}
+
+html[data-theme="dark"] [data-slot="sheet-overlay"] {
+  background: rgb(14 20 23 / 0.72);
+}
+
+/* --- Wordmark ------------------------------------------------------------- */
+
+.adm-side-head {
+  justify-content: center;
+  min-height: 64px;
+  padding: 0;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+.adm-side-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 63px;
+  padding: 0 22px;
+  overflow: hidden;
+  color: var(--sidebar-primary);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-side-brand .adm-brand-mark {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.adm-side-brand .adm-brand-underscore {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.13em;
+  margin-left: 0.04em;
+  background: currentColor;
+}
+
+.adm-side-brand-short {
+  display: none;
+}
+
+/* Folded to the rail: "U_" alone, centred. */
+[data-collapsible="icon"] .adm-side-brand {
+  justify-content: center;
+  padding: 0;
+  font-size: 22px;
+}
+
+[data-collapsible="icon"] .adm-side-brand-full,
+[data-collapsible="icon"] .adm-side-brand-word {
+  display: none;
+}
+
+[data-collapsible="icon"] .adm-side-brand-short {
+  display: inline;
+}
+
+/* --- Links ------------------------------------------------------------------ */
+
+.adm-side-label {
+  height: 28px;
+  padding: 0 14px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.adm-side-menu {
+  gap: 4px;
+}
+
+/* A section link. Hovering sweeps the light fill in from the left, the way
+   the portal's outlined buttons do. */
+.adm-side-link {
+  height: 42px;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 0;
+  background: linear-gradient(var(--sidebar-accent), var(--sidebar-accent)) no-repeat left / 0% 100%;
+  color: var(--sidebar-foreground);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background-size 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms ease,
+    width 200ms linear,
+    height 200ms linear,
+    padding 200ms linear;
+}
+
+.adm-side-link:hover,
+.adm-side-link:active {
+  background-color: transparent;
+  background-size: 100% 100%;
+  color: var(--sidebar-accent-foreground);
+}
+
+.adm-side-link > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The current section: a solid cobalt tab with the cut corner. */
+.adm-side-link[data-active="true"],
+.adm-side-link[data-active="true"]:hover {
+  background: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Folded to the rail: the 40px buttons (see AppSidebar.tsx), centred in it. */
+[data-collapsible="icon"] [data-slot="sidebar-group"],
+[data-collapsible="icon"] .adm-side-foot {
+  padding-inline: 12px;
+}
+
+/* --- Unread count ----------------------------------------------------------- */
+
+.adm-side-badge {
+  top: 11px;
+  right: 10px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 0;
+  background: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.adm-side-link[data-active="true"] ~ .adm-side-badge {
+  background: var(--sidebar-primary-foreground);
+  color: var(--sidebar-primary);
+}
+
+/* On the rail the count becomes a dot on the icon. */
+.adm-side-dot {
+  display: none;
+}
+
+[data-collapsible="icon"] .adm-side-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--sidebar-primary);
+  box-shadow: 0 0 0 2px var(--sidebar);
+  pointer-events: none;
+}
+
+/* --- Footer ------------------------------------------------------------------- */
+
+.adm-side-foot {
+  padding: 8px;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.adm-side-foot form {
+  margin: 0;
+}
+
+.adm-side-signout {
+  cursor: pointer;
+}
+
+/* --- Tooltips on the rail --------------------------------------------------- */
+
+.adm-side-tip {
+  border-radius: 0;
+  background: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-side-tip svg {
+  background: var(--sidebar-primary);
+  fill: var(--sidebar-primary);
+}
+
+/* --- The strip above each page: trigger and section name ------------------------ */
+
+.adm-inset {
+  min-width: 0;
+  background: var(--adm-bg);
+}
+
+.adm-strip {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 0 40px 0 24px;
+  border-bottom: 1px solid var(--adm-line-strong);
+  background: var(--adm-bg);
+}
+
+.adm-trigger {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 0;
+  background: linear-gradient(var(--adm-hover-fill), var(--adm-hover-fill)) no-repeat left / 0% 100%;
+  color: var(--adm-cobalt);
+  cursor: pointer;
+  transition: background-size 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.adm-trigger:hover {
+  background-color: transparent;
+  background-size: 100% 100%;
+  color: var(--adm-cobalt);
+}
+
+.adm-trigger svg {
+  width: 18px;
+  height: 18px;
+}
+
+.adm-crumb {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adm-crumb-current {
+  color: var(--adm-cobalt);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .adm-strip {
+    min-height: 56px;
+    padding: 0 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-side-link,
+  .adm-trigger {
+    transition: none;
+  }
+}

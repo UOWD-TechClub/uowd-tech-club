@@ -95,39 +95,7 @@ html[data-theme="dark"] .adm {
   white-space: nowrap;
 }
 
-/* --- Top bar --------------------------------------------------------------- */
-
-.adm-top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: 18px 18px 0;
-  background: var(--adm-bg);
-}
-
-.adm-bar {
-  display: flex;
-  align-items: stretch;
-  min-height: 56px;
-  border: 1px solid var(--adm-line-strong);
-  background: var(--adm-bg);
-}
-
-.adm-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0 26px;
-  border-right: 1px solid var(--adm-line-strong);
-  color: var(--adm-cobalt);
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+/* --- Wordmark ---------------------------------------------------------------- */
 
 .adm-brand-mark {
   display: inline-flex;
@@ -143,67 +111,7 @@ html[data-theme="dark"] .adm {
   background: currentColor;
 }
 
-.adm-nav {
-  display: flex;
-  flex: 1;
-  gap: 4px;
-  padding: 0 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.adm-nav a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 18px;
-  color: var(--adm-ink);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.adm-nav a:hover {
-  color: var(--adm-cobalt);
-}
-
-.adm-nav a[aria-current="page"] {
-  color: var(--adm-cobalt);
-}
-
-.adm-nav a[aria-current="page"]::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 4px;
-  background: var(--adm-cobalt);
-  content: "";
-}
-
-.adm-badge {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  place-items: center;
-  background: var(--adm-cobalt);
-  color: var(--adm-on-accent);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.adm-bar-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 6px 0 16px;
-}
+/* The portal's navigation is shadcn's sidebar: see sidebar.css. */
 
 /* --- Buttons --------------------------------------------------------------- */
 
@@ -1979,27 +1887,6 @@ html[data-theme="dark"] .adm {
   .adm-main {
     --adm-title-gap: 28px;
     padding: 0 18px 60px;
-  }
-
-  .adm-bar {
-    flex-wrap: wrap;
-  }
-
-  .adm-brand {
-    min-height: 52px;
-    border-right: 0;
-  }
-
-  .adm-nav {
-    order: 3;
-    flex-basis: 100%;
-    min-height: 48px;
-    padding: 0;
-    border-top: 1px solid var(--adm-line-strong);
-  }
-
-  .adm-bar-end {
-    margin-left: auto;
   }
 
   .adm-field {

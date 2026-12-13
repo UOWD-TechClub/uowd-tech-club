@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@/components/admin/admin.css";
+import "@/components/admin/sidebar.css";
 
 // The admin portal sits outside the public site's (site) group, so it has
 // none of the site's intro, cursor or header. It is never indexed.

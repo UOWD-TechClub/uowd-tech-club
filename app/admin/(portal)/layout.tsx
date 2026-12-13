@@ -1,38 +1,36 @@
-import Link from "next/link";
-import { AdminNav } from "@/components/admin/AdminNav";
-import { AdminBrand } from "@/components/admin/Brand";
+import { cookies } from "next/headers";
+import { AdminCrumb, AppSidebar } from "@/components/admin/AppSidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requireAdmin } from "@/lib/auth/session";
 import { unreadCount } from "@/lib/cms/inbox";
-import { signOut } from "../login/actions";
 
 // Every page here reads the session, so the portal renders on each request.
 export const instant = false;
 
-// The portal's frame. Anyone without an admin session is sent to sign in;
-// each page and each action checks again on its own (lib/auth/session.ts), as
-// this layout is not re-run on every navigation.
+// The portal's frame: shadcn's sidebar on the left, the page on the right.
+// Anyone without an admin session is sent to sign in; each page and each
+// action checks again on its own (lib/auth/session.ts), as this layout is not
+// re-run on every navigation.
 export default async function PortalLayout({ children }: LayoutProps<"/admin">) {
   await requireAdmin();
   const unread = await unreadCount();
+  // The sidebar remembers whether it was folded (shadcn's sidebar_state cookie).
+  const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false";
   return (
-    <>
-      <header className="adm-top">
-        <div className="adm-bar">
-          <AdminBrand />
-          <AdminNav unread={unread} />
-          <div className="adm-bar-end">
-            <Link href="/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-ghost adm-btn-sm">
-              View site ↗
-            </Link>
-            <form action={signOut}>
-              <button type="submit" className="adm-btn adm-btn-sm">
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="adm-main">{children}</main>
-    </>
+    <SidebarProvider
+      defaultOpen={defaultOpen}
+      className="adm-shell"
+      // A 4rem rail fits the 40px section buttons when the sidebar is folded.
+      style={{ "--sidebar-width": "16rem", "--sidebar-width-icon": "4rem" } as React.CSSProperties}
+    >
+      <AppSidebar unread={unread} />
+      <SidebarInset className="adm-inset">
+        <header className="adm-strip">
+          <SidebarTrigger className="adm-trigger" />
+          <AdminCrumb />
+        </header>
+        <div className="adm-main">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

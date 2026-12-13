@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* shadcn/ui's dark: variant follows the site's theme toggle
+   (data-theme="dark" on <html>), not a .dark class. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   --utc-cobalt: #1042d6;
@@ -7,6 +12,27 @@
   --grid-line: rgb(255 255 255 / 0.12);
   --grid-highlight: #ffffff;
   --utc-ink: #101418;
+  /* shadcn/ui tokens (the admin portal's sidebar), in the brand's colours:
+     cobalt marks on the light blue workspace. The dark theme's are below. */
+  --background: #edefff;
+  --foreground: #101418;
+  --primary: #1042d6;
+  --primary-foreground: #ffffff;
+  --accent: #ffffff;
+  --accent-foreground: #1042d6;
+  --muted-foreground: #4b5578;
+  --border: rgb(16 66 214 / 0.28);
+  --input: rgb(16 66 214 / 0.28);
+  --ring: #1072eb;
+  --destructive: #d7263d;
+  --sidebar: #edefff;
+  --sidebar-foreground: #101418;
+  --sidebar-primary: #1042d6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1042d6;
+  --sidebar-border: #1042d6;
+  --sidebar-ring: #1072eb;
 }
 
 @theme inline {
@@ -15,6 +41,25 @@
   --font-display: var(--font-chakra-petch);
   --font-body: var(--font-archivo);
   --font-mono: var(--font-jetbrains-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
 }
 
 /* Hide the browser's page scrollbar from first paint, on both possible
@@ -1318,4 +1363,27 @@ html[data-theme="dark"] {
   --utc-edge-tr: linear-gradient(to top right, transparent calc(50% - var(--utc-edge)), var(--utc-neon) 0);
   --utc-edge-bl: linear-gradient(to bottom left, transparent calc(50% - var(--utc-edge)), var(--utc-neon) 0);
   --utc-edge-br: linear-gradient(to bottom right, transparent calc(50% - var(--utc-edge)), var(--utc-neon) 0);
+}
+
+/* shadcn/ui tokens in the dark theme: night surfaces, the neon accent. */
+html[data-theme="dark"] {
+  --background: #0e1417;
+  --foreground: #ffffff;
+  --primary: #d5f84b;
+  --primary-foreground: #0e1417;
+  --accent: #1e282d;
+  --accent-foreground: #d5f84b;
+  --muted-foreground: #9aa7ae;
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #e6ff7a;
+  --destructive: #ff6b7d;
+  --sidebar: #0e1417;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #d5f84b;
+  --sidebar-primary-foreground: #0e1417;
+  --sidebar-accent: #1e282d;
+  --sidebar-accent-foreground: #d5f84b;
+  --sidebar-border: rgb(255 255 255 / 0.32);
+  --sidebar-ring: #e6ff7a;
 }
