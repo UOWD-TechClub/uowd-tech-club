@@ -38,9 +38,6 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
           <span id="admins-title">Admins</span>
         </AdminTitle>
       </div>
-      <p className="adm-note adm-admins-intro">
-        Everyone here can edit the whole website and read the inbox. Only add people who need to.
-      </p>
       {/* A new key after adding someone or changing the password puts the tabs
           back where that flash message shows, with the forms cleared. */}
       <AdminsTabs
