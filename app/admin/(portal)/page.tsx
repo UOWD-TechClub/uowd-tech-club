@@ -153,7 +153,7 @@ export default async function OverviewPage() {
   ];
 
   return (
-    <>
+    <div className="adm-overview">
       <div className="adm-head">
         <AdminTitle>
           {greeting()}, {admin.name.split(" ")[0]}
@@ -257,7 +257,7 @@ export default async function OverviewPage() {
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
 

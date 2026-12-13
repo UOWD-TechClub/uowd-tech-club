@@ -908,7 +908,7 @@ html[data-theme="dark"] .adm {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 0.8fr)) minmax(0, 1.1fr);
   grid-template-rows: repeat(2, minmax(0, auto));
-  gap: 16px;
+  gap: 12px;
 }
 
 .adm-hero {
@@ -916,7 +916,7 @@ html[data-theme="dark"] .adm {
   grid-column: 1;
   grid-row: 1 / span 2;
   flex-direction: column;
-  padding: 26px 28px;
+  padding: 20px 24px;
   background: var(--adm-cobalt);
   color: var(--adm-on-accent);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
@@ -926,16 +926,16 @@ html[data-theme="dark"] .adm {
 .adm-tile-label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .adm-hero-title {
-  margin: 12px 0 18px;
+  margin: 8px 0 14px;
   font-family: var(--font-display);
-  font-size: clamp(34px, 3.6vw, 56px);
+  font-size: clamp(28px, 2.6vw, 42px);
   font-weight: 700;
   line-height: 0.98;
   text-transform: uppercase;
@@ -943,13 +943,13 @@ html[data-theme="dark"] .adm {
 
 .adm-hero-facts {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 0 0 20px;
+  padding: 0 0 14px;
   border-bottom: 1px solid currentColor;
   list-style: none;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -965,9 +965,9 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-hero-countdown {
-  margin: 20px 0 22px;
+  margin: 14px 0 16px;
   font-family: var(--font-display);
-  font-size: clamp(28px, 2.6vw, 40px);
+  font-size: clamp(24px, 2vw, 32px);
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
@@ -1008,8 +1008,8 @@ html[data-theme="dark"] .adm {
 .adm-tile {
   display: flex;
   flex-direction: column;
-  min-height: 190px;
-  padding: 18px 20px 14px;
+  min-height: 0;
+  padding: 14px 16px 10px;
   border: 1px solid var(--adm-line-strong);
   background: var(--adm-panel);
   color: inherit;
@@ -1023,27 +1023,27 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-tile-value {
-  margin-top: 10px;
+  margin-top: 6px;
   font-family: var(--font-display);
-  font-size: 50px;
+  font-size: 36px;
   font-weight: 700;
   line-height: 1;
 }
 
 .adm-tile-note {
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--adm-muted);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .adm-tile-chart {
   display: block;
-  height: 52px;
+  height: 38px;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 8px;
 }
 
 .adm-spark {
@@ -1094,7 +1094,7 @@ html[data-theme="dark"] .adm {
   grid-template-columns: 10px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: start;
-  padding: 13px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--adm-line);
 }
 
@@ -1113,7 +1113,7 @@ html[data-theme="dark"] .adm {
 
 .adm-mini-inbox-link {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -1152,8 +1152,8 @@ html[data-theme="dark"] .adm {
 .adm-bento-bottom {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-  gap: 16px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .adm-bento-bottom > .adm-panel {
@@ -1164,11 +1164,56 @@ html[data-theme="dark"] .adm {
 .adm-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 .adm-actions .adm-btn {
-  min-height: 52px;
+  min-height: 40px;
+}
+
+/* The overview fits one laptop screen: a smaller heading, tighter panels and
+   log rows, and no room left under it to scroll into. */
+.adm-main:has(> .adm-overview) {
+  padding-top: 20px;
+  padding-bottom: 16px;
+}
+
+.adm-overview .adm-head {
+  margin-bottom: 14px;
+}
+
+.adm-overview .adm-title {
+  font-size: clamp(28px, 2.6vw, 40px);
+}
+
+.adm-overview .adm-panel {
+  padding: 16px 20px;
+}
+
+.adm-overview .adm-section-title {
+  margin-bottom: 8px;
+}
+
+.adm-overview .adm-log li {
+  padding: 6px 0;
+}
+
+/* Short laptop screens: the inbox and the log show three rows, so the page
+   still fits without scrolling. Their pages hold the rest. */
+@media (min-width: 1181px) and (max-height: 720px) {
+  .adm-mini-inbox li:nth-child(n + 4),
+  .adm-overview .adm-log li:nth-child(n + 4) {
+    display: none;
+  }
+
+  .adm-hero-countdown {
+    margin: 10px 0 12px;
+  }
+
+  .adm-main:has(> .adm-overview) {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
 }
 
 /* A bento of two columns: the event and the inbox take full rows. */
