@@ -1,4 +1,5 @@
 import Image, { type ImageProps } from "next/image";
+import { isUploadedImage } from "@/lib/media";
 
 // Photos with a dark-theme copy beside them, named `<name>-dark.<ext>`: the
 // same photo with its blue cast graded to night greys and neon highlights.
@@ -28,7 +29,8 @@ export function darkCopy(src: string) {
 // never fetched, so the light theme never downloads it.
 export function ThemedImage({ src, alt, className, ...props }: ImageProps) {
   const dark = typeof src === "string" ? darkCopy(src) : undefined;
-  if (!dark) return <Image src={src} alt={alt} className={className} {...props} />;
+  // Uploads are served by the worker, which the image optimizer cannot read (see lib/media.ts).
+  if (!dark) return <Image src={src} alt={alt} className={className} unoptimized={isUploadedImage(src) || undefined} {...props} />;
 
   const lazy = { ...props, loading: "lazy" as const };
   delete lazy.priority;

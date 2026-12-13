@@ -237,7 +237,7 @@ test("the dismiss circle stays vertically centered on the right of the pill", ()
 });
 
 test("the supplied music is bundled and mounted once in the shared layout", () => {
-  const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../../app/(site)/layout.tsx", import.meta.url), "utf8");
   assert.equal((layout.match(/<AudioToggle\s*\/>/g) ?? []).length, 1);
   assert.ok(statSync(new URL("../../public/audio/tech-club-ambient.mp3", import.meta.url)).size > 0);
   const css = readFileSync(new URL("./AudioToggle.css", import.meta.url), "utf8");

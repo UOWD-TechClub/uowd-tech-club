@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatEventDate, type ClubEvent } from "./eventData";
+import { isUploadedImage } from "@/lib/media";
+import { eventImage, formatEventDate, type ClubEvent } from "./eventData";
 
 export function EventArrow({ back = false }: { back?: boolean }) {
   return (
@@ -15,7 +16,7 @@ export function EventCard({ event, index }: { event: ClubEvent; index: number })
     <li>
       <Link href={`/events/${event.slug}`} className="utc-event-card">
         <div className="utc-event-card-poster">
-          <Image src={`/images/events/${event.slug}.avif`} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1100px) 44vw, 23vw" />
+          <Image src={eventImage(event)} unoptimized={isUploadedImage(eventImage(event))} alt="" fill sizes="(max-width: 600px) 92vw, (max-width: 1100px) 44vw, 23vw" />
           <span className="utc-event-card-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
           <span className="utc-event-card-open" aria-hidden="true"><EventArrow /></span>
         </div>

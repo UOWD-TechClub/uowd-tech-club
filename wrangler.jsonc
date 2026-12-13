@@ -16,9 +16,32 @@
 			"service": "uowd-tech-club"
 		}
 	],
-	// No R2 bucket: the site is fully prerendered and never revalidates, so
-	// open-next.config.ts serves the incremental cache from the static assets.
+	// The incremental cache is still served from the static assets (see
+	// open-next.config.ts): pages that show editable content read it from D1
+	// on each request instead of being revalidated.
 	// See https://opennext.js.org/cloudflare/caching
+	//
+	// The admin portal's database: accounts, sessions, editable content, the
+	// contact inbox. Create it with `npx wrangler d1 create uowd-tech-club`,
+	// paste the id it prints over database_id, then `npm run db:migrate:remote`.
+	// Local development (`next dev`, `npm run preview`) uses a local copy and
+	// needs no id: run `npm run db:migrate:local` once.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "uowd-tech-club",
+			"database_id": "REPLACE_WITH_D1_DATABASE_ID",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Images uploaded in the admin portal, served at /media/<key>. Create it
+	// with `npx wrangler r2 bucket create uowd-tech-club-media`.
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "uowd-tech-club-media"
+		}
+	],
 	"images": {
 		// Enable image optimization
 		// see https://opennext.js.org/cloudflare/howtos/image

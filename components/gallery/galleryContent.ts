@@ -261,9 +261,8 @@ export type GalleryItemId = keyof typeof GALLERY_ITEMS;
 type RowTile = { id: GalleryItemId; share: number };
 
 // Three tiles a row: a wide photo, a narrow one and a folder.
-const WIDE = 0.4313;
-const NARROW = 0.2857;
-const FOLDER = 0.283;
+export const GALLERY_TILE_SHARES = { wide: 0.4313, narrow: 0.2857, folder: 0.283 } as const;
+const { wide: WIDE, narrow: NARROW, folder: FOLDER } = GALLERY_TILE_SHARES;
 
 /** The `all` rows. `share` is each tile's part of the row's width. */
 export const GALLERY_ROWS: readonly (readonly RowTile[])[] = [

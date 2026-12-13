@@ -4,12 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { EventArrow } from "@/components/events/EventCard";
 import { GalleryLightbox, type LightboxSet } from "./GalleryLightbox";
 import { SkeletonImage } from "./SkeletonImage";
+import type { GalleryView } from "@/lib/cms/gallery";
 import {
   GALLERY_FILTERS,
-  GALLERY_ITEMS,
-  GALLERY_ROWS,
-  HACKATHON_FOLDERS,
-  WORKSHOP_FOLDERS,
   type GalleryFilter,
   type GalleryFolder,
   type GalleryItem,
@@ -24,13 +21,9 @@ const ROWS_PER_PAGE = 3;
 
 // `all` is rows of loose photos mixed with folders; `workshops` and
 // `hackathons` are a folder per event, three to a row.
-function rowsFor(filter: GalleryFilter): Row[] {
-  if (filter === "all") {
-    return GALLERY_ROWS.map((row) => ({
-      tiles: row.map(({ id, share }) => ({ item: GALLERY_ITEMS[id], share })),
-    }));
-  }
-  const folders = filter === "workshops" ? WORKSHOP_FOLDERS : HACKATHON_FOLDERS;
+function rowsFor(view: GalleryView, filter: GalleryFilter): Row[] {
+  if (filter === "all") return view.rows.map((tiles) => ({ tiles }));
+  const folders = filter === "workshops" ? view.workshops : view.hackathons;
   const rows: Row[] = [];
   for (let i = 0; i < folders.length; i += FOLDERS_PER_ROW) {
     rows.push({
@@ -56,7 +49,7 @@ function riseStarts(rows: Row[], paged: boolean): number[] {
 // The Gallery page: a heading, terminal-prompt filters, and one grid of loose
 // photos and event folders. A photo opens with the other loose photos to step
 // through; a folder opens with its own set.
-export function Gallery() {
+export function Gallery({ view }: { view: GalleryView }) {
   const [filter, setFilter] = useState<GalleryFilter>("all");
   const [open, setOpen] = useState<LightboxSet | null>(null);
   // From the first open until the window has finished closing.
@@ -67,7 +60,7 @@ export function Gallery() {
   // Set by "Load more", so focus moves to the first tile it adds.
   const focusNewTiles = useRef(false);
 
-  const allRows = useMemo(() => rowsFor(filter), [filter]);
+  const allRows = useMemo(() => rowsFor(view, filter), [view, filter]);
   const paged = filter === "all";
   const rows = useMemo(
     () => (paged ? allRows.slice(0, shownRows) : allRows),

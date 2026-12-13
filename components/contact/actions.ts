@@ -1,5 +1,6 @@
 "use server";
 
+import { tryGetDb } from "@/lib/cms/db";
 import { CONTACT_TOPICS } from "./contactContent";
 
 export type ContactValues = { name: string; email: string; topic: string; message: string };
@@ -18,8 +19,7 @@ function field(formData: FormData, name: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// Checks the message on the server. Nothing delivers it yet: until the club
-// picks a destination (an inbox, a sheet, a mail service), it is only logged.
+// Checks the message on the server and files it in the admin portal's inbox.
 export async function sendContactMessage(_previous: ContactState, formData: FormData): Promise<ContactState> {
   const name = field(formData, "name");
   const email = field(formData, "email");
@@ -40,6 +40,19 @@ export async function sendContactMessage(_previous: ContactState, formData: Form
     return { status: "error", message: "That message is too long.", values };
   }
 
-  console.info("[contact] new message", { name, email, topic, length: message.length });
+  const db = await tryGetDb();
+  if (!db) {
+    console.error("[contact] no database: message not saved", { topic, length: message.length });
+    return { status: "error", message: "Sorry, messages can't be sent right now. Please try again later.", values };
+  }
+  try {
+    await db
+      .prepare("INSERT INTO messages (id, name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), name, email, topic, message, Date.now())
+      .run();
+  } catch (error) {
+    console.error("[contact] could not save message", error);
+    return { status: "error", message: "Sorry, your message couldn't be sent. Please try again.", values };
+  }
   return { status: "sent" };
 }

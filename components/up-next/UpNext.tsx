@@ -5,10 +5,8 @@ import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
 import { InteractiveGrid } from "@/components/InteractiveGrid";
 import { RevealOnScroll } from "@/components/about/RevealOnScroll";
-import { EVENTS, formatEventDate } from "@/components/events/eventData";
-
-// Placeholder data: the same four events twice so the row overflows.
-const SLIDES = [...EVENTS, ...EVENTS];
+import { eventImage, formatEventDate, type ClubEvent } from "@/components/events/eventData";
+import { isUploadedImage } from "@/lib/media";
 
 // A border can't follow clipped corners, so the button outline is drawn as an
 // octagon: a square with a small 45-degree cut on each corner.
@@ -34,8 +32,10 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-export function UpNext() {
+export function UpNext({ events }: { events: readonly ClubEvent[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  // The events twice, so the row overflows and the arrows have somewhere to go.
+  const slides = [...events, ...events];
 
   // Moves one card at a time and wraps around at either end.
   function step(direction: 1 | -1) {
@@ -99,7 +99,7 @@ export function UpNext() {
         </div>
 
         <div ref={trackRef} className="upnext-track mt-14">
-          {SLIDES.map((event, index) => (
+          {slides.map((event, index) => (
             <Link
               key={index}
               href={`/events/${event.slug}`}
@@ -108,9 +108,10 @@ export function UpNext() {
             >
               <div className="upnext-frame">
                 <Image
-                  src={`/images/events/${event.slug}.avif`}
+                  src={eventImage(event)}
                   alt=""
                   fill
+                  unoptimized={isUploadedImage(eventImage(event))}
                   sizes="(max-width: 1100px) 16rem, 25vw"
                   className="object-cover"
                 />

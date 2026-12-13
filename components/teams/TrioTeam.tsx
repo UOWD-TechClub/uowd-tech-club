@@ -1,5 +1,6 @@
 import { SECOND_ROW } from "./CoreTeam";
-import { TeamBoard, withNote, type Member } from "./TeamBoard";
+import { TeamBoard, type Member } from "./TeamBoard";
+import { withPeople, type BoardPeople, type TeamBoardKey } from "./teamRoster";
 
 // A team of three, laid out exactly like the core team's second row (Raheel,
 // Sumaiya, Sanjar): same card slots, sizes, tilts, spacing, arrows and notes.
@@ -12,23 +13,27 @@ const BOARD = { x: 40, y: 1100, w: 1610, h: 770 };
 // Bump when this board's art changes (see CARD_ART_VERSION in TeamBoard.tsx).
 const CARD_VERSION = "v6";
 
-export type TrioMember = { name: string; role: string; slug: string; note: string };
-
 /** Three members in the core second row's spots (core board coordinates), left to right. */
-export const placeTrio = (members: [TrioMember, TrioMember, TrioMember]): Member[] =>
-  members.map(({ note, ...who }, i) => ({ ...who, ...withNote(SECOND_ROW[i], note) }));
+export const placeTrio = (
+  board: TeamBoardKey,
+  slugs: readonly [string, string, string],
+  people?: BoardPeople,
+): Member[] => withPeople(board, slugs.map((slug, i) => ({ slug, ...SECOND_ROW[i] })), people);
 
-export function TrioTeam({ id, heading, cardDir, cardVersion = CARD_VERSION, members }: {
+export function TrioTeam({ id, heading, cardDir, cardVersion = CARD_VERSION, board, members, people }: {
   id: string;
   heading: string;
   /** Public folder the card art is served from. */
   cardDir: string;
   /** Card art filename version for this board (defaults to the Media Team's). */
   cardVersion?: string;
-  /** Left to right, which is also the order on phones. */
-  members: [TrioMember, TrioMember, TrioMember];
+  /** The board's key in the roster (./teamRoster), which names each member. */
+  board: TeamBoardKey;
+  /** Slugs, left to right, which is also the order on phones. */
+  members: readonly [string, string, string];
+  people?: BoardPeople;
 }) {
   return (
-    <TeamBoard id={id} heading={heading} board={BOARD} members={placeTrio(members)} cardDir={cardDir} cardVersion={cardVersion} />
+    <TeamBoard id={id} heading={heading} board={BOARD} members={placeTrio(board, members, people)} cardDir={cardDir} cardVersion={cardVersion} />
   );
 }

@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { STARTUP_INTRO_FINISHED_EVENT } from "@/components/site/motionEvents";
-import { EVENTS, formatEventDate, formatEventDay } from "./eventData";
+import { isUploadedImage } from "@/lib/media";
+import { eventPoster, formatEventDate, formatEventDay, type ClubEvent } from "./eventData";
 import "./EventDeck.css";
 
-const COUNT = EVENTS.length;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** The length of a title's longest word, which the title is sized to fit on one line. */
@@ -104,7 +104,8 @@ function ProjectorDown({ turns, reduced }: { turns: number; reduced: boolean }) 
   );
 }
 
-export function EventDeck() {
+export function EventDeck({ events }: { events: readonly ClubEvent[] }) {
+  const COUNT = events.length;
   const router = useRouter();
   const reduced = useReducedMotion() ?? false;
   const play = useIntroDone();
@@ -131,9 +132,10 @@ export function EventDeck() {
       const step = forward <= COUNT / 2 ? 1 : -1;
       return { active: next, turns: reel.turns + step, moves: reel.moves + 1 };
     });
-  }, []);
+  }, [COUNT]);
 
-  const event = EVENTS[active];
+  // An admin may have removed events since this page loaded.
+  const event = events[Math.min(active, COUNT - 1)];
   const href = `/events/${event.slug}`;
 
   function onKeyDown(keyEvent: KeyboardEvent<HTMLElement>) {
@@ -234,7 +236,7 @@ export function EventDeck() {
             if (!(tap.target instanceof Element && tap.target.closest("a"))) router.push(href);
           }}
         >
-          {EVENTS.map((item, index) => {
+          {events.map((item, index) => {
             const current = index === active;
             return (
               <motion.div
@@ -250,7 +252,8 @@ export function EventDeck() {
               >
                 <div className="utc-reel-poster">
                   <Image
-                    src={`/images/events/posters/${item.slug}.avif`}
+                    src={eventPoster(item)}
+                    unoptimized={isUploadedImage(eventPoster(item))}
                     alt={`${item.title} ${item.type.toLowerCase()} poster`}
                     width={900}
                     height={1200}
@@ -288,7 +291,7 @@ export function EventDeck() {
         animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
         transition={{ duration: 0.55, delay: 0.35, ease: EASE }}
       >
-        {EVENTS.map((item, index) => (
+        {events.map((item, index) => (
           <button
             type="button"
             key={item.slug}

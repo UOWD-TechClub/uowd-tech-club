@@ -53,7 +53,7 @@ test("homepage About copy sits above a feathered white grid wash, not a visible 
 });
 
 test("the About-page STUDENTS word uses a separate light-blue scroll-triggered highlighter", () => {
-  const page = read("../app/about/page.tsx");
+  const page = read("../app/(site)/about/page.tsx");
   const highlight = read("./about/AboutStudentHighlight.css");
   assert.match(page, /<RevealOnScroll className="utc-about-intro-copy" replayOnNavigation="\/about">/);
   assert.match(page, /Built by <span className="utc-about-student-highlight">students<\/span>\.<\/span>/);

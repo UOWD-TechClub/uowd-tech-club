@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { BARCODE_HEIGHT, barcodeBars } from "./eventBarcode";
-import { EVENTS, formatEventDate, type ClubEvent } from "./eventData";
+import { isUploadedImage } from "@/lib/media";
+import { eventPoster, formatEventDate, type ClubEvent } from "./eventData";
 import "./EventMarquee.css";
 
 // Each copy of the list repeats the tickets until it holds at least this
@@ -20,7 +21,8 @@ function MiniTicket({ event }: { event: ClubEvent }) {
     <span className="utc-marquee-ticket">
       <span className="utc-marquee-stub">
         <Image
-          src={`/images/events/posters/${event.slug}.avif`}
+          src={eventPoster(event)}
+          unoptimized={isUploadedImage(eventPoster(event))}
           alt=""
           width={900}
           height={1350}
@@ -66,9 +68,9 @@ function MarqueeItems({ events, count, copy }: { events: readonly ClubEvent[]; c
  * over. The list is drawn twice, each copy as wide as the screen or more, so
  * moving the track by one copy's width loops without a seam.
  */
-export function EventMarquee({ current }: { current: string }) {
-  const at = EVENTS.findIndex((event) => event.slug === current);
-  const others = EVENTS.slice(at + 1).concat(EVENTS.slice(0, Math.max(at, 0)));
+export function EventMarquee({ current, events }: { current: string; events: readonly ClubEvent[] }) {
+  const at = events.findIndex((event) => event.slug === current);
+  const others = events.slice(at + 1).concat(events.slice(0, Math.max(at, 0)));
   if (!others.length) return null;
   const run = Array.from({ length: Math.ceil(MIN_TICKETS / others.length) }, () => others).flat();
   const speed = { "--marquee-duration": `${(run.length * SECONDS_PER_TICKET).toFixed(1)}s` } as CSSProperties;

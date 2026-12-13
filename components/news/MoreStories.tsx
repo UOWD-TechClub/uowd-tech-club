@@ -4,7 +4,7 @@ import { ThemedImage } from "@/components/site/ThemedImage";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { EventArrow } from "@/components/events/EventCard";
-import { MORE_STORIES, formatNewsDate, storyHref } from "./newsContent";
+import { formatNewsDate, storyHref, type NewsStory } from "./newsContent";
 
 const PAGE_SIZE = 6;
 
@@ -12,15 +12,14 @@ type SortOrder = "newest" | "oldest";
 
 // The grid of stories under the hero. Every headline is the story's link, and
 // its hit area stretches over the whole card.
-export function MoreStories() {
+export function MoreStories({ stories: newest }: { stories: readonly NewsStory[] }) {
   const [order, setOrder] = useState<SortOrder>("newest");
   const [shown, setShown] = useState(PAGE_SIZE);
   const list = useRef<HTMLUListElement>(null);
   // Set by "Load more", so focus moves to the first card it adds.
   const focusNewCards = useRef(false);
 
-  const stories =
-    order === "newest" ? MORE_STORIES : [...MORE_STORIES].reverse();
+  const stories = order === "newest" ? newest : [...newest].reverse();
   const visible = stories.slice(0, shown);
   const hasMore = shown < stories.length;
 

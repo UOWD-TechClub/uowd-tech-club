@@ -3,19 +3,16 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { EventArrow } from "@/components/events/EventCard";
 import { DigestSignup } from "./DigestSignup";
+import type { NewsDoc } from "@/lib/cms/types";
 import {
-  ANNOUNCEMENT,
   BOARD,
-  CLUB_STAT,
-  FEATURED_STORY,
-  RECAP_STORY,
-  TRENDING,
   formatNewsDate,
 } from "./newsContent";
 
 // The News page's opening screen: a heading, a bento grid of stories around
 // one featured piece, and the digest sign-up underneath.
-export function NewsHero() {
+export function NewsHero({ news }: { news: Omit<NewsDoc, "stories"> }) {
+  const { featured: FEATURED_STORY, announcement: ANNOUNCEMENT, recap: RECAP_STORY, stat: CLUB_STAT, trending: TRENDING } = news;
   return (
     <section className="utc-news-hero" aria-labelledby="utc-news-title">
       <header className="utc-news-heading">

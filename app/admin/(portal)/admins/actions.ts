@@ -1,0 +1,72 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { FormError, text, type FormState } from "@/lib/admin/forms";
+import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "@/lib/auth/password";
+import { requireAdmin } from "@/lib/auth/session";
+import { logActivity } from "@/lib/cms/activity";
+import { getDb } from "@/lib/cms/db";
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function newPassword(form: FormData, name = "password") {
+  const password = String(form.get(name) ?? "");
+  if (password.length < MIN_PASSWORD_LENGTH) throw new FormError(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`);
+  if (password.length > 200) throw new FormError("That password is too long.");
+  return password;
+}
+
+export async function addAdmin(_previous: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  let email: string;
+  try {
+    const name = text(form, "name", { required: true, label: "Name", max: 80 });
+    email = text(form, "email", { required: true, label: "Email", max: 200 }).toLowerCase();
+    if (!EMAIL.test(email)) throw new FormError("That email address doesn't look right.");
+    const hash = await hashPassword(newPassword(form));
+    const db = await getDb();
+    const exists = await db.prepare("SELECT 1 FROM admins WHERE email = ?").bind(email).first();
+    if (exists) throw new FormError(`${email} is already an admin.`);
+    await db
+      .prepare("INSERT INTO admins (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), email, name, hash, Date.now())
+      .run();
+    await logActivity(admin.name, "added", `admin ${name}`);
+  } catch (error) {
+    if (error instanceof FormError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/admin/admins?added=${encodeURIComponent(email)}`);
+}
+
+export async function removeAdmin(form: FormData) {
+  const admin = await requireAdmin();
+  const id = String(form.get("id") ?? "");
+  // No one removes themselves (so the portal always keeps an admin).
+  if (id && id !== admin.id) {
+    const db = await getDb();
+    const removed = await db.prepare("SELECT name FROM admins WHERE id = ?").bind(id).first<{ name: string }>();
+    // Their sessions go with them (ON DELETE CASCADE needs foreign keys on, so delete explicitly too).
+    await db.batch([db.prepare("DELETE FROM sessions WHERE admin_id = ?").bind(id), db.prepare("DELETE FROM admins WHERE id = ?").bind(id)]);
+    if (removed) await logActivity(admin.name, "removed", `admin ${removed.name}`);
+  }
+  redirect("/admin/admins");
+}
+
+export async function changePassword(_previous: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  try {
+    const db = await getDb();
+    const row = await db.prepare("SELECT password_hash FROM admins WHERE id = ?").bind(admin.id).first<{ password_hash: string }>();
+    if (!row || !(await verifyPassword(String(form.get("current") ?? ""), row.password_hash))) {
+      throw new FormError("Your current password is wrong.");
+    }
+    const password = newPassword(form, "next");
+    if (password !== String(form.get("confirm") ?? "")) throw new FormError("The new passwords don't match.");
+    await db.prepare("UPDATE admins SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), admin.id).run();
+  } catch (error) {
+    if (error instanceof FormError) return { error: error.message };
+    throw error;
+  }
+  redirect("/admin/admins?password=1");
+}

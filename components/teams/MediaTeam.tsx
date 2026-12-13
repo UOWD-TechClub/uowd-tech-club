@@ -1,16 +1,15 @@
 import { TrioTeam } from "./TrioTeam";
+import type { BoardPeople } from "./teamRoster";
 
-export function MediaTeam() {
+export function MediaTeam({ people }: { people?: BoardPeople }) {
   return (
     <TrioTeam
       id="media-team-heading"
       heading="The Media Team"
       cardDir="/images/teams/media/cards"
-      members={[
-        { name: "Anjali", role: "Head of Media", slug: "anjali", note: "frames it all" },
-        { name: "Harshada", role: "Deputy Head of Media", slug: "harshada", note: "shoots it all" },
-        { name: "Maria", role: "Deputy Head of Design", slug: "maria", note: "makes it pop" },
-      ]}
+      board="media"
+      members={["anjali", "harshada", "maria"]}
+      people={people}
     />
   );
 }

@@ -1,13 +1,16 @@
 import { PairTeam } from "./PairTeam";
+import type { BoardPeople } from "./teamRoster";
 
-export function ProgrammingTeam() {
+export function ProgrammingTeam({ people }: { people?: BoardPeople }) {
   return (
     <PairTeam
       id="programming-team-heading"
       heading="The Programming Team"
       cardDir="/images/teams/programming/cards"
-      head={{ name: "Arshia Najafi", role: "Head of Programming", slug: "arshia", note: "leads the code" }}
-      deputy={{ name: "Mahed Shenava", role: "Deputy Head of Programming", slug: "mahed", note: "fixes the bugs" }}
+      board="programming"
+      head="arshia"
+      deputy="mahed"
+      people={people}
     />
   );
 }

@@ -711,3 +711,15 @@ html[data-theme="dark"] .utc-events-button:not(.utc-events-button-outline):hover
   border-color: var(--utc-neon);
   box-shadow: inset 0 0 0 1px var(--utc-neon);
 }
+
+/* Shown when the admin portal has no published events. */
+.utc-events-none {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}

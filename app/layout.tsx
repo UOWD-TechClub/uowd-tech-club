@@ -1,14 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Chakra_Petch, JetBrains_Mono } from "next/font/google";
-import { Header } from "@/components/site/Header";
-import { StartupIntro } from "@/components/site/StartupIntro";
-import { DirectionalCursor } from "@/components/site/DirectionalCursor";
-import { AdaptiveScrollbar } from "@/components/site/AdaptiveScrollbar";
-import { AudioToggle } from "@/components/site/AudioToggle";
 import { ThemeScript } from "@/components/site/ThemeScript";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL, THEME_COLOR } from "@/lib/site";
 import "./globals.css";
-import "@/components/site/DirectionalCursor.css";
 
 // Square, chamfered letterforms closest to the UTC mark.
 const chakraPetch = Chakra_Petch({
@@ -87,23 +81,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <ThemeScript />
       </head>
-      <body className="min-h-full">
-        <DirectionalCursor />
-        <AdaptiveScrollbar />
-        <StartupIntro />
-        <noscript>
-          <style>{`
-            .startup-intro { display: none !important; }
-            body { overflow: auto !important; }
-            .site-brand { visibility: visible !important; }
-          `}</style>
-        </noscript>
-        <div className="site-shell" id="site-content">
-          <Header />
-          {children}
-          <AudioToggle />
-        </div>
-      </body>
+      {/* The public site's chrome (intro, cursor, header) is in app/(site)/layout.tsx;
+          the admin portal has its own in app/admin/layout.tsx. */}
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

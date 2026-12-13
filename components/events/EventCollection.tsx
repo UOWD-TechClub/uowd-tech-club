@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { EventCard } from "./EventCard";
-import { EVENTS, findEvents } from "./eventData";
+import { findEvents, type ClubEvent } from "./eventData";
 
 const TOPICS = ["All", "Development", "AI & ML"] as const;
 
-export function EventCollection() {
+export function EventCollection({ events: all }: { events: readonly ClubEvent[] }) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string>("All");
-  const events = findEvents(query, topic);
+  const events = findEvents(all, query, topic);
 
   function reset() {
     setQuery("");
@@ -31,7 +31,7 @@ export function EventCollection() {
           {TOPICS.map((item) => (
             <button key={item} type="button" aria-pressed={topic === item} onClick={() => setTopic(item)}>
               {item === "All" ? "All events" : item}
-              <span>{String(item === "All" ? EVENTS.length : EVENTS.filter((event) => event.topic === item).length).padStart(2, "0")}</span>
+              <span>{String(item === "All" ? all.length : all.filter((event) => event.topic === item).length).padStart(2, "0")}</span>
             </button>
           ))}
         </div>
@@ -49,7 +49,7 @@ export function EventCollection() {
 
       {events.length ? (
         <ul className="utc-events-cards">
-          {events.map((event) => <EventCard key={event.slug} event={event} index={EVENTS.indexOf(event)} />)}
+          {events.map((event) => <EventCard key={event.slug} event={event} index={all.indexOf(event)} />)}
         </ul>
       ) : (
         <div className="utc-events-empty">

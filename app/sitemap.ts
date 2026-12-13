@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
-import { EVENTS } from "@/components/events/eventData";
-import { MORE_STORIES, storyHref } from "@/components/news/newsContent";
+import { storyHref } from "@/components/news/newsContent";
+import { getEvents, getNews } from "@/lib/cms/content";
 import { absoluteUrl } from "@/lib/site";
 
-// Every page of the site, served at /sitemap.xml. Made at build time from the
-// same lists the pages are, so a new event or story is listed with no edit.
+// Every page of the site, served at /sitemap.xml. Made on request from the
+// same content the pages read, so an event or story published in the admin
+// portal is listed straight away.
 // Dated pages carry their own date; the section pages carry none, as none is
 // known (the build time would claim a change on every deploy).
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [events, { stories }] = await Promise.all([getEvents(), getNews()]);
   const sections: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/events"), changeFrequency: "weekly", priority: 0.9 },
@@ -18,14 +20,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteUrl("/contact"), changeFrequency: "yearly", priority: 0.5 },
   ];
 
-  const events: MetadataRoute.Sitemap = EVENTS.map((event) => ({
+  const eventPages: MetadataRoute.Sitemap = events.map((event) => ({
     url: absoluteUrl(`/events/${event.slug}`),
     lastModified: event.date,
     changeFrequency: "monthly",
     priority: 0.8,
   }));
 
-  const stories: MetadataRoute.Sitemap = MORE_STORIES.map((story) => ({
+  const storyPages: MetadataRoute.Sitemap = stories.map((story) => ({
     url: absoluteUrl(storyHref(story.slug)),
     lastModified: story.date,
     changeFrequency: "yearly",
@@ -33,5 +35,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     images: [absoluteUrl(story.photo.src)],
   }));
 
-  return [...sections, ...events, ...stories];
+  return [...sections, ...eventPages, ...storyPages];
 }

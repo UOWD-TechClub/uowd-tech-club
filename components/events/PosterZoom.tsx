@@ -14,6 +14,8 @@ type PosterZoomProps = {
   height: number;
   sizes: string;
   priority?: boolean;
+  /** For uploads, which the image optimizer cannot read (see lib/media.ts). */
+  unoptimized?: boolean;
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -33,7 +35,7 @@ const boxOf = (element: Element): Box => {
  * The enlarged poster is rendered into <body>: the ticket's drop-shadow filter
  * would otherwise make it fixed to the ticket rather than the screen.
  */
-export function PosterZoom({ src, alt, width, height, sizes, priority }: PosterZoomProps) {
+export function PosterZoom({ src, alt, width, height, sizes, priority, unoptimized }: PosterZoomProps) {
   const reduceMotion = useReducedMotion();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export function PosterZoom({ src, alt, width, height, sizes, priority }: PosterZ
         data-zoomed={zoomed || undefined}
         onClick={show}
       >
-        <Image src={src} alt={alt} width={width} height={height} sizes={sizes} priority={priority} />
+        <Image src={src} alt={alt} width={width} height={height} sizes={sizes} priority={priority} unoptimized={unoptimized} />
       </button>
 
       {zoomed && createPortal(
@@ -148,7 +150,7 @@ export function PosterZoom({ src, alt, width, height, sizes, priority }: PosterZ
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- the already-loaded preview, shown until the full image arrives */}
                 <img src={preview} alt="" aria-hidden="true" />
-                <Image src={src} alt={alt} fill sizes={`${Math.round(FILL * 100 * (width / height))}vh`} />
+                <Image src={src} alt={alt} fill sizes={`${Math.round(FILL * 100 * (width / height))}vh`} unoptimized={unoptimized} />
               </motion.div>
             </div>
           )}

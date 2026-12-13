@@ -262,7 +262,7 @@ test("hiding clears every interaction state", () => {
 test("brand arrow has opaque cobalt, a white outline and an ink contrast edge without blending", () => {
   const svg = readFileSync(new URL("../../public/utc-cursor.svg", import.meta.url), "utf8");
   const css = readFileSync(new URL("./DirectionalCursor.css", import.meta.url), "utf8");
-  const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../../app/(site)/layout.tsx", import.meta.url), "utf8");
   // The component inlines the same arrow so each state can recolour it.
   const path = (name) => svg.match(new RegExp(`<path d="([^"]+)"[^>]*${name}`))[1];
   assert.ok(source.includes(path("fill=")));

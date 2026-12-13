@@ -1,4 +1,5 @@
-import { TeamBoard, withNote, type Member, type Spot } from "./TeamBoard";
+import { TeamBoard, type Spot } from "./TeamBoard";
+import { withPeople, type BoardPeople } from "./teamRoster";
 
 // Two rows: the President and Vice President, then (about a screen further
 // down) the Deputy President, Secretary and Coordinator.
@@ -48,10 +49,9 @@ export const SECOND_ROW: [Spot, Spot, Spot] = [
 // Card art (tape, rounded corners, photos) is cut straight from the design;
 // the arrows are the design's own strokes, laid back over the same spot.
 // Listed left to right, top row first, which is also the order on phones.
-const CORE_TEAM: Member[] = [
+// Names, roles and notes come from the roster (./teamRoster).
+const CORE_TEAM = [
   {
-    name: "Rohan Rao",
-    role: "President",
     slug: "rohan",
     // Grown 25% into the gap between the two cards: left edge and top stay put.
     slot: { x: 267, y: 319, w: 534 },
@@ -63,13 +63,11 @@ const CORE_TEAM: Member[] = [
     arrow: { x: 94, y: 288, w: 54, h: 132, art: "aaron", flip: true },
     // Same on-screen size as Aaron's note (his art is drawn at 403/335 = 1.2x):
     // 38 * 1.2 = 46.
-    note: { text: "runs the show", x: -174, y: 303, rotate: -6 },
+    note: { x: -174, y: 303, rotate: -6 },
     noteSize: 46,
     phone: { arrow: { x: 80, y: 309, w: 69, h: 101 }, note: { x: 48, y: 303, rotate: -6 } },
   },
   {
-    name: "Aaron Abraham",
-    role: "Vice President",
     slug: "aaron",
     // Grown 25% into the gap between the two cards: right edge and top stay put.
     slot: { x: 908, y: 326, w: 504 },
@@ -80,21 +78,21 @@ const CORE_TEAM: Member[] = [
     // Outer (right) side: the arrow drops into the photo's top-right corner
     // and the note runs on from its tail.
     arrow: { x: 1199, y: 351, w: 45, h: 110 },
-    note: { text: "keeps it moving", x: 1254, y: 356, rotate: -7 },
+    note: { x: 1254, y: 356, rotate: -7 },
     phone: { arrow: { x: 991, y: 351, w: 45, h: 110 }, note: { x: 1046, y: 356, rotate: -7 } },
   },
-  { name: "Raheel Ahmed", role: "Deputy President", slug: "raheel", ...withNote(SECOND_ROW[0], "right hand") },
-  { name: "Sumaiya Irfan", role: "Secretary", slug: "sumaiya", ...withNote(SECOND_ROW[1], "has it in writing") },
-  { name: "Sanjar Ghazanfar", role: "Coordinator", slug: "sanjar", ...withNote(SECOND_ROW[2], "gets it done") },
+  { slug: "raheel", ...SECOND_ROW[0] },
+  { slug: "sumaiya", ...SECOND_ROW[1] },
+  { slug: "sanjar", ...SECOND_ROW[2] },
 ];
 
-export function CoreTeam() {
+export function CoreTeam({ people }: { people?: BoardPeople }) {
   return (
     <TeamBoard
       id="core-team-heading"
       heading="The Core Team"
       board={BOARD}
-      members={CORE_TEAM}
+      members={withPeople("core", CORE_TEAM, people)}
       cardDir="/images/teams/core/cards"
     />
   );

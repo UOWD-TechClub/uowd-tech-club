@@ -6,8 +6,8 @@ import { MENU_TEAMS } from "./teamMenuItems.ts";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("the team menu lists the teams in the Teams page's order", () => {
-  const page = read("../../app/teams/page.tsx");
-  const boards = [...page.matchAll(/<(\w+Team) \/>/g)].map(([, name]) => name);
+  const page = read("../../app/(site)/teams/page.tsx");
+  const boards = [...page.matchAll(/<(\w+Team)\b[^>]*\/>/g)].map(([, name]) => name);
   assert.equal(boards.length, 8);
   assert.equal(MENU_TEAMS.length, boards.length);
 

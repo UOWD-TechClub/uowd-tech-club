@@ -174,7 +174,7 @@ test("navbar uses actual client navigation events, not hover or modified-click h
 });
 
 test("archive highlights use the scroll reveal with staggered sweeps and reduced-motion support", () => {
-  const page = readFileSync(new URL("../../app/about/page.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../../app/(site)/about/page.tsx", import.meta.url), "utf8");
   assert.match(page, /<RevealOnScroll className="utc-about-history-copy" replayOnNavigation="\/about">[\s\S]*?id="utc-history-heading"[\s\S]*?<\/RevealOnScroll>/);
   const css = readFileSync(new URL("./AboutStudentHighlight.css", import.meta.url), "utf8");
   assert.match(css, /\.utc-about-history-copy\[data-reveal="pending"\] \.utc-about-history-highlight\s*\{[^}]*background-size: 0% 100%;[^}]*color: #ffffff;/);

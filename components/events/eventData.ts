@@ -2,7 +2,7 @@ export type ClubEvent = {
   slug: string;
   title: string;
   type: string;
-  topic: "Development" | "AI & ML";
+  topic: EventTopic;
   date: string;
   /** The colour of the wedge on the event's poster. */
   accent: string;
@@ -12,7 +12,25 @@ export type ClubEvent = {
   steps: readonly [string, string, string];
   /** The event's registration form, where tearing the ticket and "Register interest" go. */
   registerUrl: string;
+  /** Drafts are only shown in the admin portal. Missing means published. */
+  status?: "published" | "draft";
+  /** Shown on the event's ticket; "TBA" until set. */
+  time?: string;
+  location?: string;
+  /** The card photo, when it is not /images/events/<slug>.avif (an upload, say). */
+  image?: string;
+  /** The poster, when it is not /images/events/posters/<slug>.avif. */
+  poster?: string;
 };
+
+export const EVENT_TOPICS = ["Development", "AI & ML"] as const;
+export type EventTopic = (typeof EVENT_TOPICS)[number];
+
+/** The event's card photo. */
+export const eventImage = (event: ClubEvent) => event.image || `/images/events/${event.slug}.avif`;
+
+/** The event's poster. */
+export const eventPoster = (event: ClubEvent) => event.poster || `/images/events/posters/${event.slug}.avif`;
 
 // A stand-in until each workshop has its own registration form: swap in the
 // real form's link on each event below.
@@ -130,9 +148,9 @@ export function formatEventDate(date: string) {
   return dateFormat.format(new Date(`${date}T12:00:00+04:00`));
 }
 
-export function findEvents(query: string, topic: string) {
+export function findEvents(events: readonly ClubEvent[], query: string, topic: string) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return EVENTS.filter((event) => {
+  return events.filter((event) => {
     const text = `${event.title} ${event.type} ${event.topic} ${event.summary}`.toLowerCase();
     return (topic === "All" || event.topic === topic) && words.every((word) => text.includes(word));
   });
