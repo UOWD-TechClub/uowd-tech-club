@@ -900,6 +900,34 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
+/* --- Cut-corner cards ------------------------------------------------------------ */
+
+/* A bordered card with its bottom-right corner cut off: the clip takes the
+   border with it, so a diagonal in the border colour closes the outline. */
+.adm-tile,
+.adm-bento-inbox,
+.adm-bento-bottom > .adm-panel,
+.adm-preview-card {
+  position: relative;
+}
+
+.adm-tile::after,
+.adm-bento-inbox::after,
+.adm-bento-bottom > .adm-panel::after,
+.adm-preview-card::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  background: var(--adm-line-strong);
+  /* A solid strip along the cut, 2px in from it on each axis (about 1.4px
+     across): as heavy as the 1px straight edges look once anti-aliased. */
+  clip-path: polygon(0 100%, 100% 0, calc(100% - 2px) 0, 0 calc(100% - 2px));
+  content: "";
+  pointer-events: none;
+}
+
 /* --- Overview -------------------------------------------------------------------- */
 
 /* The bento: the next event spans two rows on the left, four stat tiles in a
@@ -1174,16 +1202,24 @@ html[data-theme="dark"] .adm {
 /* The overview fits one laptop screen: a smaller heading, tighter panels and
    log rows, and no room left under it to scroll into. */
 .adm-main:has(> .adm-overview) {
-  padding-top: 20px;
+  padding-top: 0;
   padding-bottom: 16px;
 }
 
-.adm-overview .adm-head {
-  margin-bottom: 14px;
+.adm-overview {
+  /* The space above the heading's capitals and below them, the same both ways. */
+  --adm-greeting-gap: 46px;
 }
 
+.adm-overview .adm-head {
+  margin-bottom: 0;
+}
+
+/* The em offsets take out the room the font leaves above its capitals (0.11em)
+   and below their baseline (0.155em), so the gaps are measured from the ink. */
 .adm-overview .adm-title {
-  font-size: clamp(28px, 2.6vw, 40px);
+  margin: calc(var(--adm-greeting-gap) - 0.11em) 0 calc(var(--adm-greeting-gap) - 0.155em);
+  font-size: clamp(40px, 3.9vw, 64px);
 }
 
 .adm-overview .adm-panel {
@@ -1200,7 +1236,7 @@ html[data-theme="dark"] .adm {
 
 /* Short laptop screens: the inbox and the log show three rows, so the page
    still fits without scrolling. Their pages hold the rest. */
-@media (min-width: 1181px) and (max-height: 720px) {
+@media (min-width: 1181px) and (max-height: 760px) {
   .adm-mini-inbox li:nth-child(n + 4),
   .adm-overview .adm-log li:nth-child(n + 4) {
     display: none;
@@ -1211,8 +1247,21 @@ html[data-theme="dark"] .adm {
   }
 
   .adm-main:has(> .adm-overview) {
-    padding-top: 14px;
     padding-bottom: 12px;
+  }
+
+  .adm-overview {
+    --adm-greeting-gap: 36px;
+  }
+}
+
+@media (min-width: 1181px) and (max-height: 640px) {
+  .adm-overview {
+    --adm-greeting-gap: 26px;
+  }
+
+  .adm-overview .adm-title {
+    font-size: clamp(34px, 3.2vw, 54px);
   }
 }
 
