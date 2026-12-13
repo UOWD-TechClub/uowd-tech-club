@@ -902,45 +902,300 @@ html[data-theme="dark"] .adm {
 
 /* --- Overview -------------------------------------------------------------------- */
 
-.adm-stats {
+/* The bento: the next event spans two rows on the left, four stat tiles in a
+   2x2 block beside it, and the inbox down the right. */
+.adm-bento {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 0.8fr)) minmax(0, 1.1fr);
+  grid-template-rows: repeat(2, minmax(0, auto));
   gap: 16px;
 }
 
-.adm-stat {
+.adm-hero {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  padding: 26px 28px;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.adm-hero-label,
+.adm-tile-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.adm-hero-title {
+  margin: 12px 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.6vw, 56px);
+  font-weight: 700;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+.adm-hero-facts {
   display: grid;
-  gap: 6px;
-  padding: 20px 22px;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 20px;
+  border-bottom: 1px solid currentColor;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-hero-facts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-hero-facts svg {
+  flex: none;
+}
+
+.adm-hero-countdown {
+  margin: 20px 0 22px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.6vw, 40px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.adm-hero-empty {
+  margin: 0 0 22px;
+  font-size: 15px;
+}
+
+.adm-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.adm-btn.adm-hero-btn {
+  background: var(--adm-on-accent);
+  color: var(--adm-cobalt);
+}
+
+.adm-btn.adm-hero-btn:hover {
+  background: var(--adm-panel-hover);
+}
+
+.adm-btn.adm-hero-btn-ghost {
+  border: 1px solid var(--adm-on-accent);
+  background: transparent;
+  color: var(--adm-on-accent);
+  clip-path: none;
+}
+
+.adm-btn.adm-hero-btn-ghost:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.adm-tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+  padding: 18px 20px 14px;
   border: 1px solid var(--adm-line-strong);
   background: var(--adm-panel);
   color: inherit;
   text-decoration: none;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  transition: background-color 0.15s ease;
 }
 
-.adm-stat:hover {
+.adm-tile:hover {
   background: var(--adm-panel-hover);
 }
 
-.adm-stat-value {
-  color: var(--adm-cobalt);
+.adm-tile-value {
+  margin-top: 10px;
   font-family: var(--font-display);
-  font-size: 54px;
+  font-size: 50px;
   font-weight: 700;
   line-height: 1;
 }
 
-.adm-stat-label {
+.adm-tile-note {
+  margin-top: 6px;
+  color: var(--adm-muted);
   font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.adm-stat-note {
-  color: var(--adm-muted);
+.adm-tile-chart {
+  display: block;
+  height: 52px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.adm-spark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.adm-spark-line {
+  fill: none;
+  stroke: var(--adm-cobalt);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.adm-spark-fill {
+  fill: var(--adm-cobalt);
+  opacity: 0.1;
+}
+
+.adm-spark-dot {
+  stroke: var(--adm-cobalt);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.adm-spark-bar {
+  fill: var(--adm-cobalt);
+  opacity: 0.75;
+}
+
+.adm-bento-inbox {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  border-color: var(--adm-line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.adm-mini-inbox {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-mini-inbox li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--adm-line);
+}
+
+.adm-mini-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--adm-muted);
+}
+
+.adm-mini-dot[data-unread] {
+  background: var(--adm-cobalt);
+  box-shadow: none;
+}
+
+.adm-mini-inbox-link {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.adm-mini-inbox-link:hover .adm-mini-inbox-topic {
+  color: var(--adm-cobalt);
+}
+
+.adm-mini-inbox-topic {
+  overflow: hidden;
+  font-family: var(--font-mono);
   font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-mini-inbox-from,
+.adm-mini-inbox time {
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-mini-inbox time {
+  padding-top: 1px;
+}
+
+/* Quick actions on the left, the activity log on the right. */
+.adm-bento-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.adm-bento-bottom > .adm-panel {
+  border-color: var(--adm-line-strong);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.adm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.adm-actions .adm-btn {
+  min-height: 52px;
+}
+
+/* A bento of two columns: the event and the inbox take full rows. */
+@media (max-width: 1180px) {
+  .adm-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adm-hero,
+  .adm-bento-inbox {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .adm-bento-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .adm-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-tile-value {
+    font-size: 40px;
+  }
 }
 
 .adm-grid-2 {
@@ -957,7 +1212,7 @@ html[data-theme="dark"] .adm {
 
 .adm-log li {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
+  grid-template-columns: 170px minmax(0, 1fr);
   gap: 14px;
   padding: 11px 0;
   border-bottom: 1px solid var(--adm-line);
