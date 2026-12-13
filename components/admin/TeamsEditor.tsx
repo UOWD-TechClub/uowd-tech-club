@@ -141,7 +141,7 @@ function ProjectGroups({ groups, onChange, query }: { groups: ProjectGroup[]; on
 /** Which part of the page shows: everyone (null), one team (its board and executives), or only the executives. */
 type Filter = TeamBoardKey | "executives" | null;
 
-/** `title` is the page heading, kept for screen readers; the filter, search, save status and Publish share one row. */
+/** `title` is the page heading; under it the filter, search, save status and Publish share one row. */
 export function TeamsEditor({ title, initial, version: initialVersion }: { title: ReactNode; initial: TeamsDoc; version: number }) {
   const [doc, setDoc] = useState(initial);
   const [version, setVersion] = useState(initialVersion);
@@ -200,8 +200,7 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
     <form action={action} className="adm-form">
       <input type="hidden" name="teams" value={JSON.stringify(doc)} />
       <input type="hidden" name="version" value={version} />
-      {/* The page heading stays for screen readers; the row shows the filter, search and Publish. */}
-      <div className="adm-sr">{title}</div>
+      <div className="adm-head">{title}</div>
       <div className="adm-head adm-teams-head">
         <div className="adm-teams-tools">
           <select className="adm-select adm-teams-filter" aria-label="Show team" value={filter ?? ""} onChange={(e) => setFilter((e.target.value || null) as Filter)}>

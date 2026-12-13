@@ -1939,12 +1939,13 @@ html[data-theme="dark"] .adm {
 
 /* --- Teams: the card wall (TeamsEditor.tsx) ------------------------------------------------ */
 
-/* The page's top row: the team dropdown and the search on the left, the
-   save status and Publish on the right (the heading is for screen readers only). */
+/* The row under the page heading: the team dropdown and the search on the
+   left, the save status and Publish on the right. The heading's own margin
+   spaces it, as on the other pages. */
 .adm-form > .adm-teams-head {
   flex-wrap: nowrap;
   align-items: center;
-  margin: 32px 0 0;
+  margin: 0;
 }
 
 /* The team dropdown and the search, side by side; they give up width before wrapping. */
