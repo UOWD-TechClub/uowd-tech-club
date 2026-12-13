@@ -259,14 +259,14 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
               {execTeams.map((team) => (
                 <section key={team} className="adm-panel adm-exec-card adm-cut" aria-label={`${TEAM_LABELS[team]} executives`}>
                   <h3 className="adm-section-title">
-                    {TEAM_LABELS[team]} <span className="adm-num">{doc.executives[team].length}</span>
+                    {TEAM_LABELS[team]} Team <span className="adm-num">{doc.executives[team].length}</span>
                   </h3>
                   <ExecutiveList list={doc.executives[team]} defaultRole={defaultExecRole(team)} query={query} onChange={(list) => setExecutives(team, list)} />
                 </section>
               ))}
               {showsProjects && (
                 <section className="adm-panel adm-exec-card adm-cut" aria-label="Project executives">
-                  <h3 className="adm-section-title">Projects</h3>
+                  <h3 className="adm-section-title">Projects Team</h3>
                   <ProjectGroups groups={doc.projectGroups} onChange={setGroup} query={query} />
                 </section>
               )}
