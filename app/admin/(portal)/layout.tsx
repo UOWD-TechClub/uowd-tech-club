@@ -12,7 +12,7 @@ export const instant = false;
 // each page and each action checks again on its own (lib/auth/session.ts), as
 // this layout is not re-run on every navigation.
 export default async function PortalLayout({ children }: LayoutProps<"/admin">) {
-  const admin = await requireAdmin();
+  await requireAdmin();
   const unread = await unreadCount();
   return (
     <>
@@ -21,9 +21,6 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
           <AdminBrand />
           <AdminNav unread={unread} />
           <div className="adm-bar-end">
-            <span className="adm-who" title={admin.email}>
-              {admin.name}
-            </span>
             <Link href="/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-ghost adm-btn-sm">
               View site ↗
             </Link>

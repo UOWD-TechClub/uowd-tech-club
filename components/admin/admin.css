@@ -205,15 +205,6 @@ html[data-theme="dark"] .adm {
   padding: 0 6px 0 16px;
 }
 
-.adm-who {
-  color: var(--adm-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 /* --- Buttons --------------------------------------------------------------- */
 
 .adm-btn {
@@ -353,7 +344,10 @@ html[data-theme="dark"] .adm {
 /* --- Page structure -------------------------------------------------------- */
 
 .adm-main {
-  padding: 36px 40px 80px;
+  /* The space above a page heading's capitals and below them, the same both
+     ways (see .adm-title below). */
+  --adm-title-gap: 46px;
+  padding: 0 40px 80px;
 }
 
 .adm-title {
@@ -402,6 +396,44 @@ html[data-theme="dark"] .adm {
   margin-bottom: 28px;
 }
 
+/* A page's heading row: the heading on the left, its status and buttons on
+   the right. The em offsets take out the room the font leaves above its
+   capitals (0.11em) and below their baseline (0.155em), so the gaps are
+   measured from the ink. */
+.adm-main .adm-title {
+  margin: calc(var(--adm-title-gap) - 0.11em) 0 calc(var(--adm-title-gap) - 0.155em);
+  font-size: clamp(40px, 3.9vw, 64px);
+}
+
+.adm-head:has(> .adm-title) {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+/* In a form the grid gap already adds space under the heading row. */
+.adm-form > .adm-head:has(> .adm-title) {
+  margin-bottom: -16px;
+}
+
+.adm-head-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.adm-status-text {
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-status-text[data-dirty] {
+  color: var(--adm-amber);
+}
+
 .adm-split {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -417,6 +449,12 @@ html[data-theme="dark"] .adm {
   min-height: 70vh;
   padding-left: 36px;
   border-left: 1px solid var(--adm-line-strong);
+}
+
+/* When the left column opens with the page heading, the right one starts
+   level with the heading's capitals. */
+.adm-split:has(> :first-child > .adm-head > .adm-title) > :last-child {
+  padding-top: var(--adm-title-gap);
 }
 
 .adm-section {
@@ -1257,24 +1295,7 @@ html[data-theme="dark"] .adm {
 /* The overview fits one laptop screen: a smaller heading, tighter panels and
    log rows, and no room left under it to scroll into. */
 .adm-main:has(> .adm-overview) {
-  padding-top: 0;
   padding-bottom: 16px;
-}
-
-.adm-overview {
-  /* The space above the heading's capitals and below them, the same both ways. */
-  --adm-greeting-gap: 46px;
-}
-
-.adm-overview .adm-head {
-  margin-bottom: 0;
-}
-
-/* The em offsets take out the room the font leaves above its capitals (0.11em)
-   and below their baseline (0.155em), so the gaps are measured from the ink. */
-.adm-overview .adm-title {
-  margin: calc(var(--adm-greeting-gap) - 0.11em) 0 calc(var(--adm-greeting-gap) - 0.155em);
-  font-size: clamp(40px, 3.9vw, 64px);
 }
 
 .adm-overview .adm-panel {
@@ -1305,17 +1326,17 @@ html[data-theme="dark"] .adm {
     padding-bottom: 12px;
   }
 
-  .adm-overview {
-    --adm-greeting-gap: 36px;
+  .adm-main {
+    --adm-title-gap: 36px;
   }
 }
 
 @media (min-width: 1181px) and (max-height: 640px) {
-  .adm-overview {
-    --adm-greeting-gap: 26px;
+  .adm-main {
+    --adm-title-gap: 26px;
   }
 
-  .adm-overview .adm-title {
+  .adm-main .adm-title {
     font-size: clamp(34px, 3.2vw, 54px);
   }
 }
@@ -1435,6 +1456,27 @@ html[data-theme="dark"] .adm {
 .adm-board {
   display: grid;
   gap: 8px;
+}
+
+/* An executive card: the list fills the card, and "+ Add executive" sits
+   centred in whatever room is left under the names. */
+.adm-exec-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-exec-card > .adm-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.adm-exec-add {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
 }
 
 .adm-board-row {
@@ -1935,7 +1977,8 @@ html[data-theme="dark"] .adm {
 
 @media (max-width: 760px) {
   .adm-main {
-    padding: 24px 18px 60px;
+    --adm-title-gap: 28px;
+    padding: 0 18px 60px;
   }
 
   .adm-bar {
@@ -1957,10 +2000,6 @@ html[data-theme="dark"] .adm {
 
   .adm-bar-end {
     margin-left: auto;
-  }
-
-  .adm-who {
-    display: none;
   }
 
   .adm-field {

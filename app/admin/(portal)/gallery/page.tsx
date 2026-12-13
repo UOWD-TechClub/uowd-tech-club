@@ -14,10 +14,7 @@ export default async function AdminGalleryPage() {
   const { doc, version } = await readForAdmin("gallery");
   return (
     <>
-      <div className="adm-head" style={{ marginBottom: 12 }}>
-        <AdminTitle>Gallery</AdminTitle>
-      </div>
-      <GalleryManager initial={doc} version={version} />
+      <GalleryManager title={<AdminTitle>Gallery</AdminTitle>} initial={doc} version={version} />
     </>
   );
 }

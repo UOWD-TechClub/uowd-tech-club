@@ -14,10 +14,7 @@ export default async function AdminTeamsPage() {
   const { doc, version } = await readForAdmin("teams");
   return (
     <>
-      <div className="adm-head" style={{ marginBottom: 8 }}>
-        <AdminTitle>Teams</AdminTitle>
-      </div>
-      <TeamsEditor initial={doc} version={version} />
+      <TeamsEditor title={<AdminTitle>Teams</AdminTitle>} initial={doc} version={version} />
     </>
   );
 }
