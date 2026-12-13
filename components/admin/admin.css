@@ -2172,9 +2172,18 @@ html[data-theme="dark"] .adm {
   padding-top: 36px;
 }
 
-/* The forms keep a readable width, centred on the page. */
+/* The forms keep a readable width, centred on the page, and are compact
+   enough that the page fits one laptop screen without scrolling. */
+.adm-tab-panel:has(> .adm-tab-form) {
+  padding-top: 24px;
+}
+
+.adm-main:has(.adm-tab-form) {
+  padding-bottom: 24px;
+}
+
 .adm-tab-form {
-  max-width: 720px;
+  max-width: 620px;
   margin-inline: auto;
 }
 
@@ -2201,23 +2210,40 @@ html[data-theme="dark"] .adm {
 
 .adm-form-card-title {
   margin: 0;
-  padding: 18px 32px;
+  padding: 12px 28px;
   background: var(--adm-cobalt);
   color: var(--adm-on-accent);
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .adm-form-card-body {
-  padding: 28px 32px 32px;
+  padding: 20px 28px 22px;
+}
+
+.adm-form-card .adm-form {
+  gap: 12px;
 }
 
 .adm-form-card .adm-field {
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
+}
+
+.adm-form-card .adm-input {
+  min-height: 38px;
+  padding-block: 7px;
+}
+
+.adm-form-card .adm-hint {
+  margin-top: 4px;
+}
+
+.adm-form-card .adm-actions {
+  padding-top: 14px;
 }
 
 .adm-form-card .adm-field > label {
