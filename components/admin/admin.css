@@ -2038,3 +2038,148 @@ html[data-theme="dark"] .adm {
   border-bottom: 1px solid var(--adm-line);
   background: var(--adm-bg);
 }
+
+/* --- Teams: the card wall (TeamsEditor.tsx) ------------------------------------------------ */
+
+/* The team dropdown and the search, side by side. */
+.adm-teams-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-teams-filter {
+  width: 300px;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.adm-teams-search {
+  max-width: 280px;
+}
+
+/* Card art, scaled into a portrait frame. */
+.adm-teams-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  background: var(--adm-wash);
+}
+
+.adm-teams-art img {
+  object-fit: contain;
+}
+
+/* Each board as a wall of its cards. */
+.adm-teams-wall {
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--adm-line-strong);
+}
+
+.adm-teams-wall-title {
+  justify-content: flex-start;
+  color: var(--adm-cobalt);
+}
+
+.adm-teams-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-teams-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 16px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.adm-teams-card .adm-teams-art {
+  margin-bottom: 4px;
+}
+
+.adm-teams-card .adm-input {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.adm-teams-card-name {
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--adm-line);
+  background: transparent;
+  color: var(--adm-cobalt);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.adm-teams-card-name:focus {
+  border-bottom-color: var(--adm-cobalt);
+  outline: 0;
+}
+
+.adm-teams-card-note {
+  position: relative;
+}
+
+.adm-teams-card-note .adm-input {
+  padding-right: 48px;
+}
+
+.adm-teams-card-note .adm-num {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 10px;
+}
+
+/* The executive lists, three a row. */
+.adm-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.adm-teams-group + .adm-teams-group {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--adm-line);
+}
+
+.adm-teams-group .adm-field-stack {
+  display: grid;
+  margin-bottom: 12px;
+}
+
+.adm-teams-group .adm-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1180px) {
+  .adm-teams-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .adm-teams-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
