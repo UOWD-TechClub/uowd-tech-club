@@ -2062,10 +2062,10 @@ html[data-theme="dark"] .adm {
   font-size: 10px;
 }
 
-/* The executive lists, three a row. */
+/* The executive lists, one card under the other at every width. */
 .adm-teams-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -2096,14 +2096,3 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
-@media (max-width: 1180px) {
-  .adm-teams-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .adm-teams-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
