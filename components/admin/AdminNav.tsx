@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/teams", label: "Teams" },
   { href: "/admin/events", label: "Events" },
   { href: "/admin/news", label: "News" },
   { href: "/admin/gallery", label: "Gallery" },
-  { href: "/admin/teams", label: "Teams" },
   { href: "/admin/inbox", label: "Inbox" },
   { href: "/admin/admins", label: "Admins" },
 ] as const;
