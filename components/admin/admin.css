@@ -2112,10 +2112,11 @@ html[data-theme="dark"] .adm {
 
 /* --- Admins: tabs for the list, adding an admin and your password (AdminsTabs.tsx) --------- */
 
-/* Three equal tabs between brand-blue rules; the open one is underlined in cobalt. */
+/* Three equal tabs, each at most 320px wide, between brand-blue rules that
+   run the full width; the open one is underlined in cobalt. */
 .adm-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 320px));
   border-top: 1px solid var(--adm-line-strong);
   border-bottom: 1px solid var(--adm-line-strong);
 }
