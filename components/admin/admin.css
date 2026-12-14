@@ -2659,6 +2659,11 @@ html[data-theme="dark"] .adm {
   padding-top: 0;
 }
 
+/* The required marker in red. */
+.adm-event-editor .adm-required::after {
+  color: var(--adm-red);
+}
+
 /* Schedule: the label beside its field. */
 .adm-event-group[data-inline] .adm-field {
   grid-template-columns: 104px minmax(0, 1fr);
