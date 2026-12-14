@@ -88,7 +88,7 @@ export default async function OverviewPage() {
     readForAdmin("news"),
     readForAdmin("gallery"),
     readForAdmin("teams"),
-    listMessages(false),
+    listMessages("inbox"),
     recentActivity(5),
   ]);
   const today = todayInDubai();

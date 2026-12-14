@@ -6,7 +6,7 @@ import { AdminTitle } from "@/components/admin/Brand";
 import { ConfirmButton } from "@/components/admin/FormBits";
 import { MarkRead } from "@/components/admin/MarkRead";
 import { requireAdmin } from "@/lib/auth/session";
-import { getMessage, listMessages, type Message } from "@/lib/cms/inbox";
+import { getMessage, listMessages, viewOf, type InboxView, type Message } from "@/lib/cms/inbox";
 import { updateMessage } from "./actions";
 
 export const metadata: Metadata = { title: "Inbox" };
@@ -34,6 +34,12 @@ function ago(time: number) {
   return shortDate.format(time);
 }
 
+const VIEWS: { view: InboxView; label: string; search: string; empty: string }[] = [
+  { view: "inbox", label: "Inbox", search: "Search in inbox", empty: "No messages. The contact form sends them here." },
+  { view: "archived", label: "Archived", search: "Search archived", empty: "Nothing archived." },
+  { view: "deleted", label: "Deleted", search: "Search deleted", empty: "Nothing deleted." },
+];
+
 const matches = (message: Message, needle: string) =>
   [message.name, message.email, message.topic, message.message].some((value) => value.toLowerCase().includes(needle));
 
@@ -42,16 +48,20 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
   const params = await searchParams;
   const openId = typeof params.open === "string" ? params.open : undefined;
   const open = openId ? await getMessage(openId) : null;
-  // The list follows the open message: an archived one opens in Archived.
-  const archived = open ? Boolean(open.archived) : params.view === "archived";
+  // The list follows the open message: an archived one opens in Archived,
+  // a deleted one in Deleted.
+  const view: InboxView = open ? viewOf(open) : params.view === "archived" || params.view === "deleted" ? params.view : "inbox";
+  const current = VIEWS.find((item) => item.view === view)!;
   const search = typeof params.q === "string" ? params.q.trim() : "";
-  const [inbox, archive] = await Promise.all([listMessages(false), listMessages(true)]);
-  const all = archived ? archive : inbox;
+  const [inbox, archived, deleted] = await Promise.all([listMessages("inbox"), listMessages("archived"), listMessages("deleted")]);
+  const lists: Record<InboxView, Message[]> = { inbox, archived, deleted };
   const needle = search.toLowerCase();
-  const messages = needle ? all.filter((message) => matches(message, needle)) : all;
+  const messages = needle ? lists[view].filter((message) => matches(message, needle)) : lists[view];
+  // The view as the forms send it back: Inbox is the default.
+  const viewField = view === "inbox" ? "" : view;
   // Links keep the view and the search.
   const href = (extra: Record<string, string> = {}) => {
-    const query = new URLSearchParams({ ...(archived ? { view: "archived" } : {}), ...(search ? { q: search } : {}), ...extra }).toString();
+    const query = new URLSearchParams({ ...(viewField ? { view: viewField } : {}), ...(search ? { q: search } : {}), ...extra }).toString();
     return query ? `/admin/inbox?${query}` : "/admin/inbox";
   };
 
@@ -63,20 +73,25 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
         </AdminTitle>
       </div>
 
-      {/* Inbox and Archived on the left, the search on the right. */}
+      {/* Inbox, Archived and Deleted on the left; the search stretches from
+          them to the right edge. */}
       <div className="adm-inbox-bar">
         <nav className="adm-chips" aria-label="Inbox views">
-          <Link href="/admin/inbox" className="adm-chip" aria-current={!archived ? "true" : undefined}>
-            Inbox <span className="adm-chip-count">{inbox.length}</span>
-          </Link>
-          <Link href="/admin/inbox?view=archived" className="adm-chip" aria-current={archived ? "true" : undefined}>
-            Archived <span className="adm-chip-count">{archive.length}</span>
-          </Link>
+          {VIEWS.map((item) => (
+            <Link
+              key={item.view}
+              href={item.view === "inbox" ? "/admin/inbox" : `/admin/inbox?view=${item.view}`}
+              className="adm-chip"
+              aria-current={item.view === view ? "true" : undefined}
+            >
+              {item.label} <span className="adm-chip-count">{lists[item.view].length}</span>
+            </Link>
+          ))}
         </nav>
         <Form action="/admin/inbox" role="search" className="adm-search adm-inbox-search" data-viewing>
-          {archived && <input type="hidden" name="view" value="archived" />}
+          {viewField && <input type="hidden" name="view" value={viewField} />}
           <Search aria-hidden="true" className="adm-search-icon" />
-          <input type="search" name="q" className="adm-input adm-search-input" defaultValue={search} placeholder={archived ? "Search archived" : "Search in inbox"} aria-label="Search messages" />
+          <input type="search" name="q" className="adm-input adm-search-input" defaultValue={search} placeholder={current.search} aria-label="Search messages" />
         </Form>
       </div>
 
@@ -89,7 +104,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
             <span className="adm-inbox-time">Time</span>
           </div>
           {messages.length ? (
-            <ul aria-label={archived ? "Archived messages" : "Messages"}>
+            <ul aria-label={`${current.label} messages`}>
               {messages.map((message) => {
                 const current = open?.id === message.id;
                 return (
@@ -120,7 +135,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
             </ul>
           ) : (
             <p className="adm-inbox-none">
-              {search ? `No messages match “${search}”.` : archived ? "Nothing archived." : "No messages. The contact form sends them here."}
+              {search ? `No messages match “${search}”.` : current.empty}
             </p>
           )}
         </div>
@@ -140,31 +155,60 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
                 </dd>
                 <dt>Received</dt>
                 <dd>{when.format(open.created_at)}</dd>
+                {open.deleted_at && (
+                  <>
+                    <dt>Deleted</dt>
+                    <dd>{when.format(open.deleted_at)}</dd>
+                  </>
+                )}
               </dl>
               <div className="adm-inbox-body">{open.message}</div>
               <div className="adm-inbox-actions">
                 <a className="adm-btn" href={`mailto:${open.email}?subject=${encodeURIComponent(`Re: ${open.topic} — UOWD Tech Club`)}`}>
                   Reply by email
                 </a>
-                <form action={updateMessage}>
-                  <input type="hidden" name="id" value={open.id} />
-                  <button type="submit" name="intent" value="unread" className="adm-btn adm-btn-ghost">
-                    Mark unread
-                  </button>
-                </form>
-                <form action={updateMessage}>
-                  <input type="hidden" name="id" value={open.id} />
-                  <input type="hidden" name="view" value={open.archived ? "archived" : ""} />
-                  <button type="submit" name="intent" value={open.archived ? "restore" : "archive"} className="adm-btn adm-btn-ghost">
-                    {open.archived ? "Move to inbox" : "Archive"}
-                  </button>
-                </form>
-                <form action={updateMessage}>
-                  <input type="hidden" name="id" value={open.id} />
-                  <input type="hidden" name="intent" value="delete" />
-                  <input type="hidden" name="view" value={open.archived ? "archived" : ""} />
-                  <ConfirmButton label="Delete" confirm="Delete this message for good?" />
-                </form>
+                {open.deleted_at ? (
+                  <>
+                    {/* Back to Inbox or Archived, wherever it was. */}
+                    <form action={updateMessage}>
+                      <input type="hidden" name="id" value={open.id} />
+                      <input type="hidden" name="view" value="deleted" />
+                      <button type="submit" name="intent" value="undelete" className="adm-btn adm-btn-ghost">
+                        Restore
+                      </button>
+                    </form>
+                    <form action={updateMessage}>
+                      <input type="hidden" name="id" value={open.id} />
+                      <input type="hidden" name="intent" value="purge" />
+                      <input type="hidden" name="view" value="deleted" />
+                      <ConfirmButton label="Delete for good" confirm="Delete this message for good? It can't be brought back." />
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <form action={updateMessage}>
+                      <input type="hidden" name="id" value={open.id} />
+                      <button type="submit" name="intent" value="unread" className="adm-btn adm-btn-ghost">
+                        Mark unread
+                      </button>
+                    </form>
+                    <form action={updateMessage}>
+                      <input type="hidden" name="id" value={open.id} />
+                      <input type="hidden" name="view" value={viewField} />
+                      <button type="submit" name="intent" value={open.archived ? "restore" : "archive"} className="adm-btn adm-btn-ghost">
+                        {open.archived ? "Move to inbox" : "Archive"}
+                      </button>
+                    </form>
+                    {/* It goes to Deleted, where it can be restored. */}
+                    <form action={updateMessage}>
+                      <input type="hidden" name="id" value={open.id} />
+                      <input type="hidden" name="view" value={viewField} />
+                      <button type="submit" name="intent" value="delete" className="adm-btn adm-btn-danger">
+                        Delete
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
             </>
           ) : (

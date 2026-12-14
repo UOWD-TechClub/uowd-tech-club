@@ -2,7 +2,8 @@
 --
 --   npx wrangler d1 execute DB --local --file=scripts/seed-inbox.sql
 --
--- Every id starts with "demo-", and running it again replaces them. Times are
+-- Run the migrations first (npm run db:migrate:local). Every id starts with
+-- "demo-", and running it again replaces them. Times are
 -- counted back from now, so the inbox always looks recent. To take them out:
 --
 --   npx wrangler d1 execute DB --local --command "DELETE FROM messages WHERE id LIKE 'demo-%'"
@@ -53,3 +54,12 @@ INSERT INTO messages (id, name, email, topic, message, created_at, read_at, arch
 ('demo-12', 'Marco Bianchi', 'marco.bianchi@example.com', 'Something else',
  'Just wanted to say the new website looks great. The events page especially.',
  (strftime('%s', 'now') - 30 * 86400) * 1000, (strftime('%s', 'now') - 29 * 86400) * 1000, 1);
+
+-- Deleted (in the Inbox's Deleted view, where they can be restored)
+INSERT INTO messages (id, name, email, topic, message, created_at, read_at, archived, deleted_at) VALUES
+('demo-13', 'Kevin Brooks', 'kevin.brooks@example.com', 'Something else',
+ 'Do you sell club hoodies? I saw someone wearing one at the hackathon.',
+ (strftime('%s', 'now') - 6 * 86400) * 1000, (strftime('%s', 'now') - 6 * 86400) * 1000, 0, (strftime('%s', 'now') - 2 * 86400) * 1000),
+('demo-14', 'Aisha Rahman', 'aisha.rahman@example.com', 'Partnership',
+ 'Sent this twice by mistake, please ignore the other one. We would love to talk about a joint workshop.',
+ (strftime('%s', 'now') - 8 * 86400) * 1000, (strftime('%s', 'now') - 8 * 86400) * 1000, 0, (strftime('%s', 'now') - 7 * 86400) * 1000);

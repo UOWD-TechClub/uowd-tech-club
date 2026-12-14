@@ -18,7 +18,10 @@ export async function markRead(id: string) {
   refresh();
 }
 
-/** Mark read or unread, archive or restore, or delete a contact message. */
+/**
+ * Mark a contact message read or unread, archive it or bring it back,
+ * delete it (to the Deleted view), restore it from there, or delete it for good.
+ */
 export async function updateMessage(form: FormData) {
   const admin = await requireRole("inbox");
   const id = String(form.get("id") ?? "");
@@ -29,12 +32,20 @@ export async function updateMessage(form: FormData) {
     read: () => db.prepare("UPDATE messages SET read_at = ? WHERE id = ?").bind(Date.now(), id).run(),
     archive: () => db.prepare("UPDATE messages SET archived = 1, read_at = COALESCE(read_at, ?) WHERE id = ?").bind(Date.now(), id).run(),
     restore: () => db.prepare("UPDATE messages SET archived = 0 WHERE id = ?").bind(id).run(),
-    delete: () => db.prepare("DELETE FROM messages WHERE id = ?").bind(id).run(),
+    // Deleting keeps the message, in Deleted; restoring puts it back in
+    // Inbox or Archived, wherever it was.
+    delete: () => db.prepare("UPDATE messages SET deleted_at = ? WHERE id = ?").bind(Date.now(), id).run(),
+    undelete: () => db.prepare("UPDATE messages SET deleted_at = NULL WHERE id = ?").bind(id).run(),
+    // Only a message already in Deleted can be deleted for good.
+    purge: () => db.prepare("DELETE FROM messages WHERE id = ? AND deleted_at IS NOT NULL").bind(id).run(),
   };
   const run = statements[intent];
   if (!run) return;
   await run();
   if (intent === "delete") await logActivity(admin.name, "deleted", "a contact message");
-  const view = form.get("view") === "archived" ? "?view=archived" : "";
-  redirect(intent === "delete" || intent === "archive" || intent === "restore" || intent === "unread" ? `/admin/inbox${view}` : `/admin/inbox?open=${id}`);
+  if (intent === "purge") await logActivity(admin.name, "deleted for good", "a contact message");
+  // Back to the list it was opened from, except "read", which keeps it open.
+  const from = String(form.get("view") ?? "");
+  const view = from === "archived" || from === "deleted" ? `?view=${from}` : "";
+  redirect(intent === "read" ? `/admin/inbox?open=${id}` : `/admin/inbox${view}`);
 }
