@@ -1588,12 +1588,27 @@ html[data-theme="dark"] .adm {
   width: clamp(240px, 30vw, 440px);
 }
 
-/* Two panes the height of the window: each scrolls on its own. */
+/* The inbox fills the window exactly, so the page itself never scrolls:
+   the panes take whatever height is left under the heading and the bar. */
+@media (min-width: 1101px) {
+  .adm-main:has(.adm-inbox) {
+    padding-bottom: 0;
+  }
+
+  .adm-inbox {
+    display: flex;
+    flex-direction: column;
+    height: max(600px, 100dvh);
+    padding-bottom: 24px;
+  }
+}
+
 .adm-inbox-panes {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 18px;
-  height: max(520px, calc(100dvh - 236px));
+  min-height: 0;
 }
 
 /* A white pane with a cobalt outline and the cards' cut corner. */
@@ -1635,7 +1650,9 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-inbox-list ul {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -1644,6 +1661,19 @@ html[data-theme="dark"] .adm {
   list-style: none;
   scrollbar-color: var(--adm-line) transparent;
   scrollbar-width: thin;
+}
+
+/* The rows share the pane's height, between 60px and 78px each, so a full
+   inbox fits without scrolling; only a long one, or a short window, scrolls. */
+.adm-inbox-list li {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 60px;
+  max-height: 78px;
+}
+
+.adm-inbox-list li > .adm-inbox-row {
+  flex: 1;
 }
 
 /* The topic tags line up in their column. */
@@ -1655,8 +1685,8 @@ html[data-theme="dark"] .adm {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) 132px 78px;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
+  gap: 16px;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--adm-line);
   color: var(--adm-ink);
   text-decoration: none;
@@ -1673,7 +1703,7 @@ a.adm-inbox-row:focus-visible {
 }
 
 .adm-inbox-row-head {
-  padding-block: 16px;
+  padding-block: 13px;
   border-bottom-color: var(--adm-line-strong);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1701,12 +1731,13 @@ a.adm-inbox-row:focus-visible {
 
 .adm-inbox-who {
   display: grid;
-  gap: 4px;
+  gap: 7px;
   min-width: 0;
 }
 
 .adm-inbox-name {
   overflow: hidden;
+  line-height: 1.25;
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 600;
@@ -1721,6 +1752,7 @@ a.adm-inbox-row:focus-visible {
 
 .adm-inbox-preview {
   overflow: hidden;
+  line-height: 1.25;
   color: var(--adm-muted);
   font-size: 13px;
   text-overflow: ellipsis;
@@ -1853,7 +1885,6 @@ a.adm-inbox-row:focus-visible {
 
   .adm-inbox-panes {
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
   }
 
   .adm-inbox-list ul {
