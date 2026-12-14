@@ -2778,16 +2778,28 @@ a.adm-inbox-row:focus-visible {
 }
 
 /* The search sits on the right above the table. */
+/* The user dropdown on the left, the search filling the rest of the row,
+   as on the Teams page. */
 .adm-admins-tools {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 32px;
+}
+
+.adm-admins-filter {
+  flex: 0 1 260px;
+  width: auto;
+  min-width: 0;
+  min-height: 52px;
+  cursor: pointer;
 }
 
 .adm-admins-search {
   position: relative;
   display: block;
-  width: min(420px, 100%);
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .adm-admins-search svg {
@@ -2882,8 +2894,13 @@ a.adm-inbox-row:focus-visible {
     text-align: center;
   }
 
+  .adm-admins-tools {
+    flex-wrap: wrap;
+  }
+
+  .adm-admins-filter,
   .adm-admins-search {
-    width: 100%;
+    flex-basis: 100%;
   }
 
   .adm-monogram {

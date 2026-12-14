@@ -56,7 +56,11 @@ export function isCurrent(pathname: string, href: string) {
 /** The portal's navigation: shadcn's sidebar in the brand's look. It folds
  *  to an icon rail on desktop (Ctrl/⌘ B, the rail or the trigger) and opens
  *  as a sheet on phones. */
-export function AppSidebar({ unread }: { unread: number }) {
+export function AppSidebar({ unread, isAdmin }: {
+  unread: number;
+  /** Only admins get Settings. */
+  isAdmin: boolean;
+}) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
   // On a phone the sheet closes once a section is picked.
@@ -120,22 +124,24 @@ export function AppSidebar({ unread }: { unread: number }) {
         </SidebarGroup>
       </SidebarContent>
 
-      {/* Settings, the theme switch and View site, then a rule, then Sign out. */}
+      {/* Settings (admins only), the theme switch and View site, then a rule, then Sign out. */}
       <SidebarFooter className="adm-side-foot adm-side-foot-top">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={settingsCurrent}
-              tooltip={{ children: "Settings", className: "adm-side-tip", sideOffset: 10 }}
-              className={`adm-side-link ${RAIL}`}
-            >
-              <Link href="/admin/settings" aria-current={settingsCurrent ? "page" : undefined} onClick={close}>
-                <Settings aria-hidden="true" />
-                <span>Settings</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {isAdmin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={settingsCurrent}
+                tooltip={{ children: "Settings", className: "adm-side-tip", sideOffset: 10 }}
+                className={`adm-side-link ${RAIL}`}
+              >
+                <Link href="/admin/settings" aria-current={settingsCurrent ? "page" : undefined} onClick={close}>
+                  <Settings aria-hidden="true" />
+                  <span>Settings</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             {/* Both icons and labels are drawn and CSS shows the pair for the
                 current theme (sidebar.css), so the first paint is right before

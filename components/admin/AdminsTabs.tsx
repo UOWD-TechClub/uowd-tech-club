@@ -42,6 +42,8 @@ export function AdminsTabs({
 }) {
   const [tab, setTab] = useState<Tab>("admins");
   const [query, setQuery] = useState("");
+  // One user picked from the dropdown, or everyone ("").
+  const [who, setWho] = useState("");
   // The user whose roles are open for editing under their row.
   const [editing, setEditing] = useState<string | null>(null);
   const base = useId();
@@ -70,14 +72,15 @@ export function AdminsTabs({
   }
 
   const needle = query.trim().toLowerCase();
-  const shown = needle
-    ? admins.filter(
-        (a) =>
-          a.name.toLowerCase().includes(needle) ||
-          a.email.toLowerCase().includes(needle) ||
-          a.roles.some((role) => ROLE_LABELS[role].toLowerCase().includes(needle)),
-      )
-    : admins;
+  // The dropdown narrows the list to one user, and the search narrows it further.
+  const shown = admins.filter(
+    (a) =>
+      (!who || a.id === who) &&
+      (!needle ||
+        a.name.toLowerCase().includes(needle) ||
+        a.email.toLowerCase().includes(needle) ||
+        a.roles.some((role) => ROLE_LABELS[role].toLowerCase().includes(needle))),
+  );
   const savedName = rolesSaved && admins.find((a) => a.id === rolesSaved)?.name;
 
   return (
@@ -110,7 +113,16 @@ export function AdminsTabs({
       <div role="tabpanel" id={`${base}-panel-admins`} aria-labelledby={`${base}-tab-admins`} hidden={tab !== "admins"} className="adm-tab-panel">
         {added && <p className="adm-flash" style={{ marginBottom: 20 }}>Added {added}.</p>}
         {savedName && <p className="adm-flash" style={{ marginBottom: 20 }}>Saved {savedName}&apos;s roles.</p>}
+        {/* Pick one user on the left; the search stretches from it to the right edge. */}
         <div className="adm-admins-tools">
+          <select className="adm-select adm-admins-filter" data-viewing aria-label="Show user" value={who} onChange={(e) => setWho(e.target.value)}>
+            <option value="">All users ({admins.length})</option>
+            {admins.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
           <label className="adm-admins-search">
             <span className="adm-sr">Search names, emails and roles</span>
             <Search aria-hidden="true" className="adm-search-icon" />
@@ -195,7 +207,7 @@ export function AdminsTabs({
             {shown.length === 0 && (
               <tr>
                 <td colSpan={canManage ? 5 : 4} className="adm-cell-mono adm-admins-none">
-                  No users match “{query.trim()}”
+                  {needle ? <>No users match “{query.trim()}”</> : "No users"}
                 </td>
               </tr>
             )}

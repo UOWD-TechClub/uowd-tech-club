@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { AccessGate } from "@/components/admin/AccessGate";
 import { AppSidebar } from "@/components/admin/AppSidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { canEdit } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/session";
 import { unreadCount } from "@/lib/cms/inbox";
 
@@ -25,7 +26,7 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
       // A 4rem rail fits the 40px section buttons when the sidebar is folded.
       style={{ "--sidebar-width": "16rem", "--sidebar-width-icon": "4rem" } as React.CSSProperties}
     >
-      <AppSidebar unread={unread} />
+      <AppSidebar unread={unread} isAdmin={canEdit(admin.roles, "admin")} />
       <SidebarInset className="adm-inset">
         {/* Phones only: the sidebar is a hidden sheet there, so this opens it.
             On desktop the fold toggle sits in the sidebar's footer. */}

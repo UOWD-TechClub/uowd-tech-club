@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { FormError, text, type FormState } from "@/lib/admin/forms";
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "@/lib/auth/password";
 import { ROLE_LABELS, rolesFrom } from "@/lib/auth/roles";
-import { requireAdmin, requireRole } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { getDb } from "@/lib/cms/db";
 
@@ -83,7 +83,8 @@ export async function updateRoles(_previous: FormState, form: FormData): Promise
 
 /** Your own name, and your password when a new one is filled in (which needs the current one). */
 export async function updateAccount(_previous: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  // Settings is for admins only.
+  const admin = await requireRole("admin");
   try {
     const name = text(form, "name", { required: true, label: "Name", max: 80 });
     const changingPassword = Boolean(String(form.get("next") ?? "") || String(form.get("confirm") ?? ""));

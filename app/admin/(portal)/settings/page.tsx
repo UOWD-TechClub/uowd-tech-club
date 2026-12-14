@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/admin/AdminForms";
 import { AdminTitle } from "@/components/admin/Brand";
+import { canEdit } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -8,10 +10,11 @@ export const metadata: Metadata = { title: "Settings" };
 // Reads the session on every request.
 export const instant = false;
 
-// Your own account: every user can change their name and password here,
-// whatever their roles (updateAccount in ../admins/actions.ts).
+// Your own account's name and password (updateAccount in ../admins/actions.ts).
+// Only admins have Settings: anyone else is sent to the overview.
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   const me = await requireAdmin();
+  if (!canEdit(me.roles, "admin")) redirect("/admin");
   const saved = Boolean((await searchParams).saved);
   return (
     <section aria-labelledby="settings-title">
