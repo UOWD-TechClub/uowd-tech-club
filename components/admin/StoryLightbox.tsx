@@ -112,7 +112,7 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
             <label htmlFor="author" className="adm-required">Author</label>
             <input id="author" name="author" className="adm-input" required maxLength={80} defaultValue={story?.author ?? "UOWD Tech Club"} />
           </div>
-          <PhotoFields prefix="photo" label="Cover image" photo={story?.photo} onSrc={setPhoto} focus={false} />
+          <PhotoFields prefix="photo" label="Cover image" photo={story?.photo} onSrc={setPhoto} focus={false} alt={title || "Story photo"} />
           <div className="adm-field">
             <label htmlFor="summary" className="adm-required">Summary</label>
             <textarea id="summary" name="summary" className="adm-textarea" style={{ minHeight: 80 }} required maxLength={300} defaultValue={story?.summary} />
