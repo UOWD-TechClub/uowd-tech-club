@@ -226,6 +226,25 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   cursor: pointer;
 }
 
+/* The light/dark switch: the moon and "Dark mode" in the light theme, the
+   sun and "Light mode" in the dark one. */
+.adm-side-theme {
+  cursor: pointer;
+}
+
+.adm-side-theme .adm-side-theme-dark,
+html[data-theme="dark"] .adm-side-theme .adm-side-theme-light {
+  display: none;
+}
+
+html[data-theme="dark"] .adm-side-theme .adm-side-theme-dark {
+  display: inline;
+}
+
+html[data-theme="dark"] .adm-side-theme svg.adm-side-theme-dark {
+  display: block;
+}
+
 /* --- Tooltips on the rail --------------------------------------------------- */
 
 .adm-side-tip {

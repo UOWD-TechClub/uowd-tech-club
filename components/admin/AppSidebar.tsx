@@ -9,10 +9,13 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Moon,
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   ShieldCheck,
+  Sun,
   Users,
 } from "lucide-react";
 import {
@@ -31,6 +34,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { signOut } from "@/app/admin/login/actions";
+import { useTheme } from "@/components/site/ThemeToggle";
 
 export const ADMIN_LINKS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -63,6 +67,10 @@ export function AppSidebar({ unread }: { unread: number }) {
   const folded = !isMobile && state === "collapsed";
   const toggleLabel = isMobile ? "Close menu" : folded ? "Expand sidebar" : "Collapse sidebar";
   const ToggleIcon = folded ? PanelLeftOpen : PanelLeftClose;
+  // The same light/dark setting as the website's navbar switch.
+  const [theme, setTheme] = useTheme();
+  const themeLabel = theme === "dark" ? "Light mode" : "Dark mode";
+  const settingsCurrent = isCurrent(pathname, "/admin/settings");
 
   return (
     <Sidebar collapsible="icon" className="adm-side">
@@ -116,6 +124,35 @@ export function AppSidebar({ unread }: { unread: number }) {
 
       <SidebarFooter className="adm-side-foot">
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={settingsCurrent}
+              tooltip={{ children: "Settings", className: "adm-side-tip", sideOffset: 10 }}
+              className={`adm-side-link ${RAIL}`}
+            >
+              <Link href="/admin/settings" aria-current={settingsCurrent ? "page" : undefined} onClick={close}>
+                <Settings aria-hidden="true" />
+                <span>Settings</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            {/* Both icons and labels are drawn and CSS shows the pair for the
+                current theme (sidebar.css), so the first paint is right before
+                hydration, as with the navbar's switch. */}
+            <SidebarMenuButton
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              tooltip={{ children: themeLabel, className: "adm-side-tip", sideOffset: 10 }}
+              className={`adm-side-link adm-side-theme ${RAIL}`}
+            >
+              <Moon aria-hidden="true" className="adm-side-theme-light" />
+              <Sun aria-hidden="true" className="adm-side-theme-dark" />
+              <span className="adm-side-theme-light">Dark mode</span>
+              <span className="adm-side-theme-dark">Light mode</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild

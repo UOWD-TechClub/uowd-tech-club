@@ -105,5 +105,5 @@ export async function updateAccount(_previous: FormState, form: FormData): Promi
     if (error instanceof FormError) return { error: error.message };
     throw error;
   }
-  redirect("/admin/admins?account=1");
+  redirect("/admin/settings?saved=1");
 }

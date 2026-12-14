@@ -5,7 +5,7 @@ import { THEME_CHANGE_EVENT } from "./motionEvents";
 import { THEME_STORAGE_KEY } from "./ThemeScript";
 import "./ThemeToggle.css";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 
 function readTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -28,10 +28,15 @@ function applyTheme(theme: Theme) {
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
+/** The current theme, kept in step with every switch on the page, and a setter that saves it. */
+export function useTheme(): [Theme, (theme: Theme) => void] {
+  return [useSyncExternalStore(subscribe, readTheme, () => "light" as Theme), applyTheme];
+}
+
 // The navbar's light/dark switch. Both icons are rendered and CSS shows the
 // one for the current theme, so the first paint is right before hydration.
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "light" as Theme);
+  const [theme] = useTheme();
   const next: Theme = theme === "dark" ? "light" : "dark";
 
   return (

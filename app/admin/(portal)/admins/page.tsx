@@ -32,7 +32,6 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
   }));
   const added = params.added ? String(params.added) : undefined;
   const rolesSaved = params.roles ? String(params.roles) : undefined;
-  const passwordChanged = Boolean(params.account);
 
   return (
     <section aria-labelledby="admins-title">
@@ -41,18 +40,9 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
           <span id="admins-title">Users</span>
         </AdminTitle>
       </div>
-      {/* A new key after adding someone or saving your account puts the tabs
-          back where that flash message shows, with the forms cleared. */}
-      <AdminsTabs
-        key={`${added ?? ""}|${rolesSaved ?? ""}|${passwordChanged}`}
-        admins={admins}
-        meId={me.id}
-        meName={me.name}
-        initialTab={passwordChanged ? "password" : "admins"}
-        added={added}
-        rolesSaved={rolesSaved}
-        passwordChanged={passwordChanged}
-      />
+      {/* A new key after adding someone or saving their roles puts the tabs
+          back on the list, where that flash message shows, with the forms cleared. */}
+      <AdminsTabs key={`${added ?? ""}|${rolesSaved ?? ""}`} admins={admins} meId={me.id} added={added} rolesSaved={rolesSaved} />
     </section>
   );
 }

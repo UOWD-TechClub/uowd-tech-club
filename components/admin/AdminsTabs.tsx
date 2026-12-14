@@ -3,12 +3,12 @@
 import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 import { removeAdmin } from "@/app/admin/(portal)/admins/actions";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
-import { AccountForm, AddAdminForm, RolesForm } from "./AdminForms";
+import { AddAdminForm, RolesForm } from "./AdminForms";
 import { ConfirmButton } from "./FormBits";
 
 export type AdminListItem = { id: string; name: string; email: string; roles: Role[]; added: string; lastSignIn: string };
 
-type Tab = "admins" | "add" | "password";
+type Tab = "admins" | "add";
 
 /** Two letters for the name's tile: first and last initials, or a single name's first two letters. */
 function initials(name: string) {
@@ -20,38 +20,32 @@ function initials(name: string) {
 
 /**
  * The users page below its heading: tabs for the list (with each user's
- * roles), adding a user and your own name and password. Every panel stays mounted (only hidden), so a
- * half-filled form or its error survives a look at another tab.
+ * roles) and adding a user. Your own name and password are on the Settings
+ * page. Every panel stays mounted (only hidden), so a half-filled form or its
+ * error survives a look at another tab.
  */
 export function AdminsTabs({
   admins,
   meId,
-  meName,
-  initialTab = "admins",
   added,
   rolesSaved,
-  passwordChanged,
 }: {
   admins: AdminListItem[];
   meId: string;
-  meName: string;
-  initialTab?: Tab;
   added?: string;
   /** The user whose roles were just saved. */
   rolesSaved?: string;
-  passwordChanged?: boolean;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>("admins");
   const [query, setQuery] = useState("");
   // The user whose roles are open for editing under their row.
   const [editing, setEditing] = useState<string | null>(null);
   const base = useId();
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ admins: null, add: null, password: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ admins: null, add: null });
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "admins", label: `Users (${admins.length})` },
     { id: "add", label: "Add a user" },
-    { id: "password", label: "Your account" },
   ];
 
   // Arrow keys, Home and End move between the tabs (the WAI-ARIA tabs pattern).
@@ -205,16 +199,6 @@ export function AdminsTabs({
           <h2 className="adm-form-card-title">Add a user</h2>
           <div className="adm-form-card-body">
             <AddAdminForm />
-          </div>
-        </div>
-      </div>
-
-      <div role="tabpanel" id={`${base}-panel-password`} aria-labelledby={`${base}-tab-password`} hidden={tab !== "password"} className="adm-tab-panel">
-        <div className="adm-tab-form adm-form-card">
-          <h2 className="adm-form-card-title">Your account</h2>
-          <div className="adm-form-card-body">
-            {passwordChanged && <p className="adm-flash" style={{ marginBottom: 16 }}>Saved.</p>}
-            <AccountForm name={meName} />
           </div>
         </div>
       </div>
