@@ -3,8 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
-import { EventEditor } from "@/components/admin/EventEditor";
-import { SplitResizer } from "@/components/admin/SplitResizer";
+import { EventLightbox } from "@/components/admin/EventLightbox";
 import { EVENTS, eventImage, findEvents, formatEventDate } from "@/components/events/eventData";
 import { todayInDubai } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
@@ -40,8 +39,9 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
   // The search narrows every filter, so the counts on the chips follow it.
   const found = search ? findEvents(events, search, "All") : events;
   const shown = found.filter(matches(filter));
-  const editing = edit === "new" ? undefined : events.find((event) => event.slug === edit) ?? events[0];
-  const creating = edit === "new" || !editing;
+  // ?edit=<slug> opens that event in the lightbox, ?edit=new a blank one.
+  const editing = edit && edit !== "new" ? events.find((event) => event.slug === edit) : undefined;
+  const open = edit === "new" || Boolean(editing);
   const query = (extra: Record<string, string>) =>
     new URLSearchParams({ ...(filter !== "all" ? { filter } : {}), ...(search ? { q: search } : {}), ...extra }).toString();
   const filterHref = (key: Filter) => {
@@ -50,8 +50,8 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
   };
 
   return (
-    <div className="adm-split adm-events">
-      <section aria-labelledby="events-title">
+    <>
+      <section aria-labelledby="events-title" className="adm-events">
         <div className="adm-head">
           <AdminTitle>
             <span id="events-title">Events</span>
@@ -59,16 +59,16 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
           <div className="adm-head-end">
             <Form action="/admin/events" className="adm-search" role="search">
               {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
-              {edit && <input type="hidden" name="edit" value={edit} />}
               <Search aria-hidden="true" className="adm-search-icon" />
               <input type="search" name="q" className="adm-input adm-search-input" defaultValue={search} placeholder="Search events" aria-label="Search events" />
             </Form>
-            <Link href={`/admin/events?${query({ edit: "new" })}`} className="adm-btn">
+            <Link href={`/admin/events?${query({ edit: "new" })}`} scroll={false} className="adm-btn">
               + New event
             </Link>
           </div>
         </div>
         {params.deleted && <p className="adm-flash" style={{ marginBottom: 20 }}>Event deleted.</p>}
+        {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Event saved. The website shows the change now.</p>}
         <nav className="adm-chips adm-events-chips" aria-label="Filter events">
           {FILTERS.map(({ key, label }) => (
             <Link key={key} href={filterHref(key)} className="adm-chip" aria-current={filter === key ? "true" : undefined}>
@@ -81,15 +81,12 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
           <ul className="adm-tickets">
             {shown.map((event) => {
               const state = event.status === "draft" ? "draft" : event.date < today ? "past" : "live";
-              const current = !creating && editing?.slug === event.slug;
               return (
-                <li key={event.slug} className="adm-ticket" data-current={current || undefined}>
+                <li key={event.slug} className="adm-ticket">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail */}
                   <img className="adm-ticket-photo" src={eventImage(event)} alt="" />
                   <div className="adm-ticket-stub">
-                    <Link href={`/admin/events?${query({ edit: event.slug })}`} className="adm-row-link adm-ticket-title" aria-current={current ? "true" : undefined}>
-                      {event.title}
-                    </Link>
+                    <p className="adm-ticket-title">{event.title}</p>
                     <p className="adm-ticket-meta">{event.type}</p>
                     <p className="adm-ticket-meta">{formatEventDate(event.date)}</p>
                     <div className="adm-ticket-foot">
@@ -98,6 +95,9 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
                         {state === "draft" ? "Draft" : state === "past" ? "Past" : "Live"}
                       </span>
                     </div>
+                    <Link href={`/admin/events?${query({ edit: event.slug })}`} scroll={false} className="adm-btn adm-btn-ghost adm-ticket-edit" aria-label={`Edit event ${event.title}`}>
+                      Edit event
+                    </Link>
                   </div>
                 </li>
               );
@@ -108,15 +108,15 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
         )}
       </section>
 
-      <section aria-label="Event editor" className="adm-events-editor">
-        <SplitResizer storageKey="adm-events-editor-width" label="Resize the event editor" />
-        <EventEditor
-          event={creating ? undefined : editing}
+      {open && (
+        <EventLightbox
+          key={editing?.slug ?? "new"}
+          event={editing}
           version={version}
-          saved={Boolean(params.saved)}
-          builtIn={!creating && EVENTS.some((built) => built.slug === editing?.slug)}
+          builtIn={EVENTS.some((built) => built.slug === editing?.slug)}
+          closeHref={filterHref(filter)}
         />
-      </section>
-    </div>
+      )}
+    </>
   );
 }

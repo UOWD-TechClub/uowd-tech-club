@@ -81,7 +81,8 @@ export async function saveEvent(_previous: FormState, form: FormData): Promise<F
   } catch (error) {
     return failure(error);
   }
-  redirect(`/admin/events?edit=${saved.slug}&saved=1`);
+  // The lightbox closes, and the list says it was saved.
+  redirect(`/admin/events?saved=${encodeURIComponent(saved.slug)}`);
 }
 
 export async function deleteEvent(form: FormData) {

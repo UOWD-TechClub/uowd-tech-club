@@ -2402,69 +2402,7 @@ html[data-theme="dark"] .adm {
   }
 }
 
-/* --- Events: the ticket wall and the sectioned editor ---------------------------- */
-
-/* The tickets take most of the width; the editor is a narrower column. Its
-   left border can be dragged (SplitResizer) to widen it: the width it starts
-   at is the smallest, and at least 300px of tickets always stay. */
-@media (min-width: 1101px) {
-  .adm-split.adm-events {
-    grid-template-columns: minmax(0, 1fr) min(max(clamp(380px, 31%, 480px), var(--adm-editor-drag, 0px)), calc(100% - 300px));
-  }
-}
-
-.adm-events-editor {
-  position: relative;
-}
-
-/* A wide grab area centred on the column's 1px border; the line thickens in
-   cobalt on hover, focus and while dragging. */
-.adm-split-resizer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -7px;
-  z-index: 2;
-  width: 13px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.adm-split-resizer::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 5px;
-  width: 3px;
-  background: var(--adm-cobalt);
-  content: "";
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.adm-split-resizer:hover::before,
-.adm-split-resizer:focus-visible::before,
-.adm-split-resizer[data-dragging]::before {
-  opacity: 1;
-}
-
-.adm .adm-split-resizer:focus-visible {
-  outline: none;
-}
-
-/* While dragging, the page keeps the resize cursor and selects no text. */
-html[data-resizing],
-html[data-resizing] * {
-  cursor: col-resize !important;
-  user-select: none !important;
-}
-
-/* Stacked columns have no line to drag. */
-@media (max-width: 1100px) {
-  .adm-split-resizer {
-    display: none;
-  }
-}
+/* --- Events: the ticket wall, and the lightbox editor --------------------------- */
 
 /* Search, beside "+ New event" in the heading row. */
 .adm-search {
@@ -2519,9 +2457,6 @@ html[data-resizing] * {
   background: var(--adm-panel);
   box-shadow: inset 0 0 0 var(--ticket-width) var(--ticket-edge);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ticket-cut)), calc(100% - var(--ticket-cut)) 100%, 0 100%);
-  transition:
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.15s ease;
 }
 
 /* The outline along the cut corner. */
@@ -2535,28 +2470,6 @@ html[data-resizing] * {
   clip-path: polygon(0 100%, 100% 0, calc(100% - var(--ticket-diagonal)) 0, 0 calc(100% - var(--ticket-diagonal)));
   content: "";
   pointer-events: none;
-}
-
-.adm-ticket:hover {
-  --ticket-edge: var(--adm-cobalt);
-  transform: translateY(-3px);
-}
-
-.adm-ticket:has(.adm-row-link:focus-visible) {
-  --ticket-edge: var(--adm-blue);
-  --ticket-width: 3px;
-  --ticket-diagonal: 4.5px;
-}
-
-.adm-ticket .adm-row-link:focus-visible {
-  outline: none;
-}
-
-/* The event open in the editor. */
-.adm-ticket[data-current] {
-  --ticket-edge: var(--adm-cobalt);
-  --ticket-width: 4px;
-  --ticket-diagonal: 5.5px;
 }
 
 .adm-ticket-photo {
@@ -2603,8 +2516,7 @@ html[data-resizing] * {
 }
 
 .adm-ticket-title {
-  display: block;
-  margin-bottom: 2px;
+  margin: 0 0 2px;
   color: var(--adm-ink);
   font-family: var(--font-display);
   font-size: 21px;
@@ -2631,182 +2543,367 @@ html[data-resizing] * {
   margin-top: 10px;
 }
 
+/* Edit event, at the foot of each ticket: opens the lightbox. */
+.adm-btn.adm-ticket-edit {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
 .adm-status[data-status="past"]::before {
   background: var(--adm-muted);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .adm-ticket {
-    transition: box-shadow 0.15s ease;
-  }
-
-  .adm-ticket:hover {
-    transform: none;
-  }
-}
-
-/* The editor: a card with a cobalt title band, then boxed section headings
-   (Details, Schedule, About, Media) over their fields, labels on top. */
-.adm-event-editor {
-  position: relative;
-  border: 1px solid var(--adm-line-strong);
-  background: var(--adm-panel);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
-}
-
-.adm-event-editor::after {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 16px;
-  height: 16px;
-  background: var(--adm-line-strong);
-  clip-path: polygon(0 100%, 100% 0, calc(100% - 2px) 0, 0 calc(100% - 2px));
-  content: "";
-  pointer-events: none;
-}
-
-.adm-event-editor-title {
+/* The lightbox editor (EventLightbox.tsx): the event page's ticket and
+   sections from EventTicket.css on the site's cobalt grid, with every piece
+   of text an editable field. The dialog fills the screen and scrolls; its
+   header and the save bar stay in view. */
+.adm-lb {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
   margin: 0;
-  padding: 12px 20px 10px;
-  background: var(--adm-cobalt);
-  color: var(--adm-on-accent);
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  background: transparent;
+  color: var(--adm-ink);
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(255 255 255 / 0.6) transparent;
+  scrollbar-width: thin;
+}
+
+.adm-lb::backdrop {
+  background: rgb(5 12 40 / 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* The page behind stays where it is. */
+html:has(.adm-lb[open]) {
+  overflow: hidden;
+}
+
+.adm-lb-frame {
+  width: min(100% - 48px, 1480px);
+  margin: 24px auto;
+  background: var(--adm-panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+  animation: adm-lb-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes adm-lb-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+}
+
+.adm-lb-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px 14px 28px;
+  border-bottom: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+}
+
+.adm-lb-heading {
+  margin: 0;
+  color: var(--adm-cobalt);
   font-family: var(--font-display);
-  font-size: clamp(28px, 2.2vw, 36px);
+  font-size: clamp(26px, 2.2vw, 36px);
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
 }
 
-.adm-event-editor-form {
+.adm-lb-close {
   display: grid;
-  gap: 18px;
-  padding: 16px 14px 18px;
-}
-
-.adm-event-group {
-  display: grid;
-  gap: 10px;
-}
-
-.adm-event-group-title {
-  margin: 0 0 2px;
-  padding: 5px 12px 4px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
   border: 1px solid var(--adm-line-strong);
-  background: var(--adm-bg);
+  background: transparent;
   color: var(--adm-cobalt);
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: uppercase;
+  cursor: pointer;
+  font-size: 26px;
+  line-height: 1;
+  transition: background-color 0.15s ease;
 }
 
-.adm-event-group .adm-field {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
-  padding-inline: 2px;
+.adm-lb-close:hover {
+  background: var(--adm-hover-fill);
 }
 
-.adm-event-group .adm-field > label,
-.adm-event-group .adm-field > .adm-label {
-  padding-top: 0;
+/* The site's event page, on its blue grid. */
+.adm-lb .adm-lb-page {
+  width: auto;
+  padding: clamp(24px, 3vw, 48px) clamp(20px, 3.4vw, 56px) clamp(32px, 4vw, 60px);
+  background-color: var(--utc-cobalt);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 48px 48px;
+  color: #ffffff;
 }
 
-/* The required marker in red. */
-.adm-event-editor .adm-required::after {
-  color: var(--adm-red);
+.adm-lb .utc-ticket-shadow {
+  margin-top: 0;
 }
 
-/* Schedule: the label beside its field. */
-.adm-event-group[data-inline] .adm-field {
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
+/* The strip is only drawn here: it does not tear. */
+.adm-lb .adm-lb-strip {
+  cursor: default;
 }
 
-.adm-event-group .adm-input,
-.adm-event-group .adm-select {
-  min-height: 36px;
-  padding-block: 6px;
-}
-
-.adm-event-group .adm-textarea {
-  min-height: 84px;
-  padding-block: 7px;
-}
-
-.adm-event-group .adm-hint {
-  margin-top: 4px;
-}
-
-/* Media: the file's name and a Browse button on one row. */
-.adm-image-row {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.adm-image-row[data-over] .adm-image-name {
-  border-style: dashed;
-  background: var(--adm-wash);
-}
-
-.adm-input.adm-image-name {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
+/* An editable field that reads as the text it holds: the ticket's own type,
+   with a faint dashed outline, solid when it has focus. */
+.adm .adm-lb .adm-lb-field {
+  width: 100%;
   min-width: 0;
-  padding-block: 4px;
+  margin: 0;
+  padding: 0.06em 0.18em;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-transform: inherit;
+  outline: 1px dashed color-mix(in srgb, currentColor 32%, transparent);
+  outline-offset: 2px;
+  transition: outline-color 0.15s ease, background-color 0.15s ease;
 }
 
-.adm-image-name img {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  object-fit: cover;
-  background: var(--adm-wash);
+.adm .adm-lb .adm-lb-field:hover {
+  outline-color: color-mix(in srgb, currentColor 65%, transparent);
 }
 
-.adm-image-name span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.adm .adm-lb .adm-lb-field:focus,
+.adm .adm-lb .adm-lb-field:focus-visible {
+  outline: 2px solid currentColor;
+  background-color: color-mix(in srgb, currentColor 7%, transparent);
 }
 
-.adm-image-row .adm-icon-btn {
-  height: auto;
+/* Side by side, the title and summary lines have a set height (see
+   EventTicket.css): their fields fill it, rather than the taller box a
+   browser gives a text input. */
+@media (min-width: 901px) {
+  .adm .adm-lb .utc-ticket-title > .adm-lb-field,
+  .adm .adm-lb .utc-ticket-lead > .adm-lb-field {
+    height: 100%;
+  }
 }
 
-.adm-btn.adm-image-browse {
-  min-height: 36px;
-  padding: 0 16px;
-  font-size: 13px;
+.adm-lb .adm-lb-field::placeholder {
+  color: currentColor;
+  opacity: 0.36;
 }
 
-/* A full-width Save under the sections, with Save draft below it. */
-.adm-event-actions {
+/* Dropdowns: the value and a small caret. */
+.adm .adm-lb .adm-lb-select {
+  width: auto;
+  appearance: none;
+  padding-right: 1.15em;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 0.55em) 55%,
+    calc(100% - 0.25em) 55%;
+  background-repeat: no-repeat;
+  background-size: 0.3em 0.3em;
+  cursor: pointer;
+}
+
+.adm-lb .adm-lb-select option {
+  background: var(--adm-panel);
+  color: var(--adm-ink);
+}
+
+.adm-lb .utc-ticket-eyebrow {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 8px;
-  padding-top: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35em;
+  white-space: pre;
 }
 
-.adm-event-actions .adm-btn {
+.adm-lb .utc-ticket-fields dd {
+  white-space: normal;
+}
+
+.adm-lb .utc-ticket-fields dt label {
+  cursor: pointer;
+}
+
+.adm .adm-lb .utc-ticket-fields .adm-lb-select {
   width: 100%;
 }
 
-.adm-event-actions .adm-btn:not(.adm-btn-ghost) {
-  min-height: 48px;
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 0.04em;
+.adm-lb .utc-ticket-fields input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
 }
 
-.adm-event-delete {
-  margin-top: 24px;
+/* About this session: room for a paragraph, growing as it is typed into. */
+.adm .adm-lb .adm-lb-textarea {
+  display: block;
+  min-height: 5em;
+  field-sizing: content;
+  resize: vertical;
+}
+
+.adm-lb .utc-ticket-about-text {
+  max-width: none;
+}
+
+.adm-lb .utc-ticket-steps {
+  margin-right: 0;
+}
+
+.adm-lb .utc-ticket-steps li > .adm-lb-field {
+  flex: 1;
+}
+
+/* The poster, a button: click or drop an image on it to upload. */
+.adm-lb-poster-wrap {
+  width: 100%;
+}
+
+.adm-lb-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.adm-lb-poster[data-empty] {
+  display: grid;
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  border: 2px dashed currentColor;
+  background: rgb(16 66 214 / 0.05);
+}
+
+.adm-lb-poster-label {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--utc-cobalt);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%);
+  opacity: 0.92;
+  transition: opacity 0.15s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.adm-lb-poster[data-empty] .adm-lb-poster-label {
+  position: static;
+}
+
+.adm-lb-poster:hover .adm-lb-poster-label,
+.adm-lb-poster:focus-visible .adm-lb-poster-label {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.adm-lb-poster[data-over] {
+  outline: 3px dashed var(--utc-cobalt);
+  outline-offset: 4px;
+}
+
+.adm-lb-poster:disabled {
+  cursor: progress;
+}
+
+.adm-lb-poster-error {
+  margin: 0.5rem 0 0;
+  color: var(--adm-red);
+  font-size: 0.85rem;
+}
+
+/* The save bar: the registration link, any error, and the buttons. */
+.adm-lb-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(240px, 420px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+}
+
+.adm-lb-register {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-lb-register .adm-input {
+  min-height: 40px;
+  padding-block: 7px;
+  text-transform: none;
+}
+
+.adm-lb-register .adm-required::after {
+  color: var(--adm-red);
+}
+
+.adm-lb-message .adm-error {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.adm-lb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .adm-lb-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-lb-actions {
+    justify-content: stretch;
+  }
+
+  .adm-lb-actions .adm-btn {
+    flex: 1;
+  }
 }
 
 @media (max-width: 760px) {
@@ -2814,8 +2911,39 @@ html[data-resizing] * {
     width: 100%;
   }
 
-  .adm-event-group[data-inline] .adm-field {
+  .adm-lb-frame {
+    width: 100%;
+    margin: 0;
+    clip-path: none;
+  }
+
+  .adm-lb-head,
+  .adm-lb-foot {
+    padding-inline: 16px;
+  }
+
+  .adm-lb-register {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-lb-frame {
+    animation: none;
+  }
+}
+
+/* Dark theme: the night page, as the site's own event page. */
+html[data-theme="dark"] .adm-lb .adm-lb-page {
+  background-color: var(--utc-night);
+}
+
+html[data-theme="dark"] .adm-lb-poster-label {
+  background: var(--utc-neon);
+  color: var(--utc-night);
+}
+
+html[data-theme="dark"] .adm-lb::backdrop {
+  background: rgb(0 0 0 / 0.65);
 }

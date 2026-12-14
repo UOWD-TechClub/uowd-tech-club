@@ -15,7 +15,6 @@ export function ImageField({
   fallback,
   portrait = false,
   required = false,
-  compact = false,
   onChange,
 }: {
   name: string;
@@ -26,8 +25,6 @@ export function ImageField({
   fallback?: string;
   portrait?: boolean;
   required?: boolean;
-  /** A single row, the file's name and a Browse button, with no large preview. */
-  compact?: boolean;
   onChange?: (image: UploadedImage | null) => void;
 }) {
   const id = useId();
@@ -56,82 +53,24 @@ export function ImageField({
     }
   }
 
-  function clear() {
-    setValue("");
-    setSize(null);
-    onChange?.(null);
-  }
-
-  const drop = {
-    onDragOver(event: React.DragEvent) {
-      event.preventDefault();
-      setOver(true);
-    },
-    onDragLeave() {
-      setOver(false);
-    },
-    onDrop(event: React.DragEvent) {
-      event.preventDefault();
-      setOver(false);
-      take(event.dataTransfer.files[0]);
-    },
-  };
-
-  const fields = (
-    <>
-      <input type="hidden" name={name} value={value} />
-      <input type="hidden" name={`${name}Width`} value={size?.width ?? ""} />
-      <input type="hidden" name={`${name}Height`} value={size?.height ?? ""} />
-      <input
-        ref={input}
-        id={id}
-        type="file"
-        accept="image/*"
-        className="adm-sr"
-        aria-labelledby={`${id}-label`}
-        onChange={(event) => take(event.target.files?.[0])}
-      />
-    </>
-  );
-
-  if (compact) {
-    return (
-      <div className="adm-field">
-        <span className={`adm-label${required ? " adm-required" : ""}`} id={`${id}-label`}>
-          {label}
-        </span>
-        <div>
-          {fields}
-          <div className="adm-image-row" data-over={over || undefined} {...drop}>
-            <span className="adm-input adm-image-name" title={shown}>
-              {shown && (
-                // eslint-disable-next-line @next/next/no-img-element -- a live preview of any upload
-                <img src={shown} alt="" />
-              )}
-              <span>{busy ? "Uploading…" : shown ? shown.split("/").pop() : "No image yet"}</span>
-            </span>
-            {value && (
-              <button type="button" className="adm-icon-btn" aria-label={`Remove ${label.toLowerCase()}`} title={fallback ? "Use the built-in image" : "Remove"} onClick={clear}>
-                ×
-              </button>
-            )}
-            <button type="button" className="adm-btn adm-btn-ghost adm-image-browse" onClick={() => input.current?.click()} disabled={busy}>
-              Browse
-            </button>
-          </div>
-          {error && <p className="adm-hint" style={{ color: "var(--adm-red)" }}>{error}</p>}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="adm-field">
       <span className={`adm-label${required ? " adm-required" : ""}`} id={`${id}-label`}>
         {label}
       </span>
       <div>
-        {fields}
+        <input type="hidden" name={name} value={value} />
+        <input type="hidden" name={`${name}Width`} value={size?.width ?? ""} />
+        <input type="hidden" name={`${name}Height`} value={size?.height ?? ""} />
+        <input
+          ref={input}
+          id={id}
+          type="file"
+          accept="image/*"
+          className="adm-sr"
+          aria-labelledby={`${id}-label`}
+          onChange={(event) => take(event.target.files?.[0])}
+        />
         {shown ? (
           <div className={`adm-image${portrait ? " adm-image-portrait" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- a live preview of any upload */}
@@ -146,7 +85,11 @@ export function ImageField({
                   className="adm-icon-btn"
                   aria-label={`Remove ${label.toLowerCase()}`}
                   title={fallback ? "Use the built-in image" : "Remove"}
-                  onClick={clear}
+                  onClick={() => {
+                    setValue("");
+                    setSize(null);
+                    onChange?.(null);
+                  }}
                 >
                   🗑
                 </button>
@@ -159,7 +102,16 @@ export function ImageField({
             className="adm-dropzone"
             data-over={over || undefined}
             onClick={() => input.current?.click()}
-            {...drop}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setOver(false);
+              take(event.dataTransfer.files[0]);
+            }}
           >
             {busy ? "Uploading…" : "Drop an image here, or choose one"}
           </button>
