@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { addAdmin, changePassword } from "@/app/admin/(portal)/admins/actions";
+import { useActionState, useState } from "react";
+import { addAdmin, updateAccount } from "@/app/admin/(portal)/admins/actions";
 import type { FormState } from "@/lib/admin/forms";
 import { FormMessage, SaveButton } from "./FormBits";
 
@@ -32,25 +32,40 @@ export function AddAdminForm() {
   );
 }
 
-export function ChangePasswordForm() {
-  const [state, action] = useActionState<FormState, FormData>(changePassword, {});
+/** Your name, and your password: leave the password fields empty to keep it. */
+export function AccountForm({ name }: { name: string }) {
+  const [state, action] = useActionState<FormState, FormData>(updateAccount, {});
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  // The current password is needed only to set a new one.
+  const changingPassword = Boolean(next || confirm);
   return (
     <form action={action} className="adm-form">
       <FormMessage error={state.error} />
       <div className="adm-field">
-        <label htmlFor="current" className="adm-required">Current</label>
-        <input id="current" name="current" type="password" className="adm-input" required autoComplete="current-password" />
+        <label htmlFor="account-name" className="adm-required">Name</label>
+        <div>
+          <input id="account-name" name="name" className="adm-input" required maxLength={80} defaultValue={name} autoComplete="name" />
+          <p className="adm-hint">How you show in the portal and its activity log.</p>
+        </div>
       </div>
       <div className="adm-field">
-        <label htmlFor="next" className="adm-required">New</label>
-        <input id="next" name="next" type="password" className="adm-input" required minLength={10} autoComplete="new-password" />
+        <label htmlFor="current" className={changingPassword ? "adm-required" : undefined}>Current</label>
+        <input id="current" name="current" type="password" className="adm-input" required={changingPassword} autoComplete="current-password" />
       </div>
       <div className="adm-field">
-        <label htmlFor="confirm" className="adm-required">Again</label>
-        <input id="confirm" name="confirm" type="password" className="adm-input" required minLength={10} autoComplete="new-password" />
+        <label htmlFor="next" className={changingPassword ? "adm-required" : undefined}>New</label>
+        <div>
+          <input id="next" name="next" type="password" className="adm-input" required={changingPassword} minLength={10} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <p className="adm-hint">Leave empty to keep your password.</p>
+        </div>
+      </div>
+      <div className="adm-field">
+        <label htmlFor="confirm" className={changingPassword ? "adm-required" : undefined}>Again</label>
+        <input id="confirm" name="confirm" type="password" className="adm-input" required={changingPassword} minLength={10} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </div>
       <div className="adm-actions">
-        <SaveButton label="Change password" />
+        <SaveButton label="Save changes" />
       </div>
     </form>
   );

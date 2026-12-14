@@ -53,20 +53,29 @@ export async function removeAdmin(form: FormData) {
   redirect("/admin/admins");
 }
 
-export async function changePassword(_previous: FormState, form: FormData): Promise<FormState> {
+/** Your own name, and your password when a new one is filled in (which needs the current one). */
+export async function updateAccount(_previous: FormState, form: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   try {
+    const name = text(form, "name", { required: true, label: "Name", max: 80 });
+    const changingPassword = Boolean(String(form.get("next") ?? "") || String(form.get("confirm") ?? ""));
     const db = await getDb();
-    const row = await db.prepare("SELECT password_hash FROM admins WHERE id = ?").bind(admin.id).first<{ password_hash: string }>();
-    if (!row || !(await verifyPassword(String(form.get("current") ?? ""), row.password_hash))) {
-      throw new FormError("Your current password is wrong.");
+    const updates = [];
+    if (changingPassword) {
+      const row = await db.prepare("SELECT password_hash FROM admins WHERE id = ?").bind(admin.id).first<{ password_hash: string }>();
+      if (!row || !(await verifyPassword(String(form.get("current") ?? ""), row.password_hash))) {
+        throw new FormError("Your current password is wrong.");
+      }
+      const password = newPassword(form, "next");
+      if (password !== String(form.get("confirm") ?? "")) throw new FormError("The new passwords don't match.");
+      updates.push(db.prepare("UPDATE admins SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), admin.id));
     }
-    const password = newPassword(form, "next");
-    if (password !== String(form.get("confirm") ?? "")) throw new FormError("The new passwords don't match.");
-    await db.prepare("UPDATE admins SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), admin.id).run();
+    if (name !== admin.name) updates.push(db.prepare("UPDATE admins SET name = ? WHERE id = ?").bind(name, admin.id));
+    if (updates.length) await db.batch(updates);
+    if (name !== admin.name) await logActivity(name, "changed their name from", admin.name);
   } catch (error) {
     if (error instanceof FormError) return { error: error.message };
     throw error;
   }
-  redirect("/admin/admins?password=1");
+  redirect("/admin/admins?account=1");
 }

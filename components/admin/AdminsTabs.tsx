@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { removeAdmin } from "@/app/admin/(portal)/admins/actions";
-import { AddAdminForm, ChangePasswordForm } from "./AdminForms";
+import { AccountForm, AddAdminForm } from "./AdminForms";
 import { ConfirmButton } from "./FormBits";
 
 export type AdminListItem = { id: string; name: string; email: string; added: string; lastSignIn: string };
@@ -19,18 +19,20 @@ function initials(name: string) {
 
 /**
  * The admins page below its heading: tabs for the list, adding an admin and
- * changing your own password. Every panel stays mounted (only hidden), so a
+ * your own name and password. Every panel stays mounted (only hidden), so a
  * half-filled form or its error survives a look at another tab.
  */
 export function AdminsTabs({
   admins,
   meId,
+  meName,
   initialTab = "admins",
   added,
   passwordChanged,
 }: {
   admins: AdminListItem[];
   meId: string;
+  meName: string;
   initialTab?: Tab;
   added?: string;
   passwordChanged?: boolean;
@@ -43,7 +45,7 @@ export function AdminsTabs({
   const tabs: { id: Tab; label: string }[] = [
     { id: "admins", label: `Admins (${admins.length})` },
     { id: "add", label: "Add an admin" },
-    { id: "password", label: "Your password" },
+    { id: "password", label: "Your account" },
   ];
 
   // Arrow keys, Home and End move between the tabs (the WAI-ARIA tabs pattern).
@@ -159,10 +161,10 @@ export function AdminsTabs({
 
       <div role="tabpanel" id={`${base}-panel-password`} aria-labelledby={`${base}-tab-password`} hidden={tab !== "password"} className="adm-tab-panel">
         <div className="adm-tab-form adm-form-card">
-          <h2 className="adm-form-card-title">Your password</h2>
+          <h2 className="adm-form-card-title">Your account</h2>
           <div className="adm-form-card-body">
-            {passwordChanged && <p className="adm-flash" style={{ marginBottom: 16 }}>Password changed.</p>}
-            <ChangePasswordForm />
+            {passwordChanged && <p className="adm-flash" style={{ marginBottom: 16 }}>Saved.</p>}
+            <AccountForm name={meName} />
           </div>
         </div>
       </div>

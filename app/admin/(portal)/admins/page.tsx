@@ -29,7 +29,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
     lastSignIn: admin.last_login_at ? when.format(admin.last_login_at) : "Never",
   }));
   const added = params.added ? String(params.added) : undefined;
-  const passwordChanged = Boolean(params.password);
+  const passwordChanged = Boolean(params.account);
 
   return (
     <section aria-labelledby="admins-title">
@@ -38,12 +38,13 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
           <span id="admins-title">Admins</span>
         </AdminTitle>
       </div>
-      {/* A new key after adding someone or changing the password puts the tabs
+      {/* A new key after adding someone or saving your account puts the tabs
           back where that flash message shows, with the forms cleared. */}
       <AdminsTabs
         key={`${added ?? ""}|${passwordChanged}`}
         admins={admins}
         meId={me.id}
+        meName={me.name}
         initialTab={passwordChanged ? "password" : "admins"}
         added={added}
         passwordChanged={passwordChanged}
