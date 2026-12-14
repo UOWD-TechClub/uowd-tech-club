@@ -52,6 +52,15 @@ export function canEdit(roles: readonly Role[], section: Role): boolean {
   return roles.includes("admin") || roles.includes(section);
 }
 
+/** The word after "UTC_" in the portal's sidebar wordmark: the role the user
+ *  signed in with ("Events" for UTC_ EVENTS), "Admin" for admins, "Editor"
+ *  for someone with several sections and "Viewer" for someone with none. */
+export function portalTitle(roles: readonly Role[]): string {
+  if (roles.includes("admin")) return ROLE_LABELS.admin;
+  if (roles.length === 1) return ROLE_LABELS[roles[0]];
+  return roles.length ? "Editor" : "Viewer";
+}
+
 /** The section a portal path belongs to, or null for the overview. */
 export function sectionOf(pathname: string): Role | null {
   for (const role of ROLES) {

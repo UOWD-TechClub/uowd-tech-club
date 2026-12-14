@@ -59,6 +59,12 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   white-space: nowrap;
 }
 
+/* A role word longer than "Admin" (Gallery, Editor, Viewer). */
+.adm-side-brand[data-long] {
+  padding: 0 16px 0 22px;
+  font-size: 22px;
+}
+
 .adm-side-brand .adm-brand-mark {
   display: inline-flex;
   align-items: baseline;

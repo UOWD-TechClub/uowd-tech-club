@@ -56,10 +56,12 @@ export function isCurrent(pathname: string, href: string) {
 /** The portal's navigation: shadcn's sidebar in the brand's look. It folds
  *  to an icon rail on desktop (Ctrl/⌘ B, the rail or the trigger) and opens
  *  as a sheet on phones. */
-export function AppSidebar({ unread, isAdmin }: {
+export function AppSidebar({ unread, isAdmin, title }: {
   unread: number;
   /** Only admins get Settings. */
   isAdmin: boolean;
+  /** The word after "UTC_" in the wordmark: the user's role (lib/auth/roles.ts portalTitle). */
+  title: string;
 }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
@@ -78,12 +80,19 @@ export function AppSidebar({ unread, isAdmin }: {
   return (
     <Sidebar collapsible="icon" className="adm-side">
       <SidebarHeader className="adm-side-head">
-        <Link href="/admin" className="adm-side-brand" aria-label="UTC admin portal home" onClick={close}>
+        <Link
+          href="/admin"
+          className="adm-side-brand"
+          // Words longer than "Admin" (Gallery, Editor) get a smaller size so they fit beside the toggle.
+          data-long={title.length > 5 ? "" : undefined}
+          aria-label={`UTC ${title} portal home`}
+          onClick={close}
+        >
           <span className="adm-brand-mark">
             <span className="adm-side-brand-full">UTC</span>
             <span className="adm-brand-underscore" aria-hidden="true" />
           </span>
-          <span className="adm-side-brand-word">Admin</span>
+          <span className="adm-side-brand-word">{title}</span>
         </Link>
         <button type="button" className="adm-side-toggle" onClick={toggleSidebar} aria-label={toggleLabel} title={toggleLabel}>
           <ToggleIcon aria-hidden="true" />
