@@ -99,7 +99,7 @@ function singleOf(raw: Loose): GallerySingleRecord {
     kind: "photo",
     id,
     photo: {
-      ...photoOf(photo, event),
+      ...photoOf(photo, event, `A photo from ${event}`),
       event,
       date: dateOf(photo.date, `${event}'s date`),
       ...(endDate ? { endDate } : {}),

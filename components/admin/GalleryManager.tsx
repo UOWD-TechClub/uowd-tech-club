@@ -908,7 +908,6 @@ function PhotoEditor({ photo, inAll, onChange, onAll, upload }: {
         }}
       />
       <Text label="Event" required value={photo.event} onChange={(event) => set({ event })} />
-      <Text label="Description" required value={photo.alt} onChange={(alt) => set({ alt })} placeholder="What the photo shows" />
       <div className="adm-field">
         <span className="adm-label adm-required">Dates</span>
         <div className="adm-row-fields">
