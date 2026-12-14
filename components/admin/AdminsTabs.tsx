@@ -43,8 +43,8 @@ export function AdminsTabs({
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ admins: null, add: null, password: null });
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "admins", label: `Admins (${admins.length})` },
-    { id: "add", label: "Add an admin" },
+    { id: "admins", label: `Users (${admins.length})` },
+    { id: "add", label: "Add a user" },
     { id: "password", label: "Your account" },
   ];
 
