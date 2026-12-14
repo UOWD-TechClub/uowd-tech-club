@@ -5,7 +5,9 @@ import { STARTUP_INTRO_FINISHED_EVENT, THEME_CHANGE_EVENT } from "./motionEvents
 import { getScrollbarMetrics } from "./scrollbarGeometry";
 import "./AdaptiveScrollbar.css";
 
-export function AdaptiveScrollbar() {
+// contentId names the element the bar scrolls past: the public site's shell
+// by default, or the admin portal's root (app/admin/layout.tsx).
+export function AdaptiveScrollbar({ contentId = "site-content" }: { contentId?: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +96,8 @@ export function AdaptiveScrollbar() {
           for (const cell of element.querySelectorAll(".block.fill")) addEdges(cell);
         }
       }
-      for (const surface of document.querySelectorAll("#site-content header, #site-content main, #site-content section, #site-content footer, #site-content .interactive-grid")) {
+      const surfaces = ["header", "main", "section", "footer", ".interactive-grid"].map((part) => `#${contentId} ${part}`);
+      for (const surface of document.querySelectorAll(surfaces.join(", "))) {
         addEdges(surface);
       }
       const points = [...edges].sort((a, b) => a - b);
@@ -221,7 +224,7 @@ export function AdaptiveScrollbar() {
       track.removeEventListener("lostpointercapture", stopDrag);
       track.removeEventListener("keydown", keyboard);
     };
-  }, []);
+  }, [contentId]);
 
   return (
     <div
@@ -229,7 +232,7 @@ export function AdaptiveScrollbar() {
       className="adaptive-scrollbar"
       role="scrollbar"
       aria-label="Page scroll"
-      aria-controls="site-content"
+      aria-controls={contentId}
       aria-orientation="vertical"
       aria-valuemin={0}
       aria-valuemax={100}

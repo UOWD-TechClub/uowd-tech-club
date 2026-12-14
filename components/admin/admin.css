@@ -75,6 +75,12 @@ html[data-theme="dark"] .adm {
   outline-offset: 2px;
 }
 
+/* The site's custom scrollbar (components/site/AdaptiveScrollbar) sits under
+   the portal's dialogs and sheets (z-50), not over them as on the site. */
+.adm .adaptive-scrollbar {
+  z-index: 40;
+}
+
 /* A cut bottom-right corner, the site's card shape. */
 .adm-cut {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--adm-cut)), calc(100% - var(--adm-cut)) 100%, 0 100%);
