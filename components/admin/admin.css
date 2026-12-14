@@ -2285,14 +2285,15 @@ html[data-theme="dark"] .adm {
 }
 
 
-/* --- Admins: tabs for the list, adding an admin and your password (AdminsTabs.tsx) --------- */
+/* --- Users: tabs for the list and adding a user (AdminsTabs.tsx) ------------- */
 
-/* Three equal tabs sharing the full width between brand-blue rules, each
-   label centred in its third; they re-space as the sidebar opens and folds.
-   The open one is underlined in cobalt. */
+/* Equal tabs sharing the full width between brand-blue rules, each label
+   centred in its share; they re-space as the sidebar opens and folds. The
+   open one is underlined in cobalt. */
 .adm-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   border-top: 1px solid var(--adm-line-strong);
   border-bottom: 1px solid var(--adm-line-strong);
 }
