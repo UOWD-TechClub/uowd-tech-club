@@ -17,20 +17,17 @@ export const instant = false;
 const ZONE = "Asia/Dubai";
 const when = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: ZONE });
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: ZONE });
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONE });
 
 /** The day a time falls on in Dubai (UTC+4 all year), as a day count. */
 const dubaiDay = (time: number) => Math.floor((time + 4 * 3_600_000) / 86_400_000);
 
-/** How long ago, as the list shows it: 25m, 3h, Yesterday, 2d, then the date. */
-function ago(time: number) {
-  const now = Date.now();
-  const minutes = Math.max(0, Math.floor((now - time) / 60_000));
-  const days = dubaiDay(now) - dubaiDay(time);
-  if (minutes < 1) return "Now";
-  if (minutes < 60) return `${minutes}m`;
-  if (days === 0) return `${Math.floor(minutes / 60)}h`;
+/** When it came in, as the list shows it: the time for today (19:30),
+ * Yesterday, then the date (12 Dec). */
+function received(time: number) {
+  const days = dubaiDay(Date.now()) - dubaiDay(time);
+  if (days === 0) return clock.format(time);
   if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d`;
   return shortDate.format(time);
 }
 
@@ -126,7 +123,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
                       </span>
                       <span className="adm-tag">{message.topic}</span>
                       <time className="adm-inbox-time" dateTime={new Date(message.created_at).toISOString()} title={when.format(message.created_at)}>
-                        {ago(message.created_at)}
+                        {received(message.created_at)}
                       </time>
                     </Link>
                   </li>
