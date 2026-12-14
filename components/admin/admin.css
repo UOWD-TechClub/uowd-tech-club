@@ -2744,7 +2744,7 @@ html[data-theme="dark"] .adm {
 /* Edit story, at the end of each row of the news table: opens the lightbox. */
 .adm-news-table .adm-news-edit {
   width: 1%;
-  text-align: right;
+  text-align: center;
 }
 
 .adm-news-edit .adm-btn {

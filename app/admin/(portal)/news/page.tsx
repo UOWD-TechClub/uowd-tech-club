@@ -122,9 +122,7 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
                 <th>Date</th>
                 <th className="adm-hide-sm">Author</th>
                 <th>Status</th>
-                <th>
-                  <span className="adm-sr">Edit</span>
-                </th>
+                <th className="adm-news-edit">Edit</th>
               </tr>
             </thead>
             <tbody>
