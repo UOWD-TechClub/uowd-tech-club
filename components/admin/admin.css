@@ -1606,10 +1606,14 @@ html[data-theme="dark"] .adm {
   }
 }
 
+/* The list keeps the width it has with the sidebar folded (the window less
+   the 4rem rail, the page's 40px sides and the gap, shared 1 : 1.35), so
+   opening the sidebar narrows only the message; it never takes more than
+   55% of the row. */
 .adm-inbox-panes {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: min(calc((100vw - 4rem - 80px - 18px) / 2.35), 55%) minmax(0, 1fr);
   gap: 18px;
   min-height: 0;
 }
