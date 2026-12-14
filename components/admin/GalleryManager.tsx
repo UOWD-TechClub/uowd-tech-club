@@ -777,7 +777,6 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
           onChange((current) => ({ ...current, photos: [...current.photos, ...photos] }));
         }}
       />
-      <p className="adm-note">The first four make up the folder&apos;s cover.</p>
       <div className="adm-photo-grid">
         {folder.photos.map((photo, index) => (
           <div
