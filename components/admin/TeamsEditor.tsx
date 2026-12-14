@@ -353,8 +353,9 @@ function UpdateMember({ doc, onClose, onDone }: {
                 <span className="adm-num">{note.length}/32</span>
               </span>
             </label>
-            <div className="adm-tm-field">
+            <div className="adm-tm-field adm-tm-field-photo">
               <span className="adm-tm-label"><span className="adm-tm-num">05</span>Photo</span>
+              <div className="adm-tm-control">
               <input ref={fileInput} type="file" accept="image/*" className="adm-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => {
                 pick(e.target.files?.[0]);
                 e.target.value = "";
@@ -399,7 +400,8 @@ function UpdateMember({ doc, onClose, onDone }: {
                 <span>Zoom</span>
                 <input type="range" min={100} max={300} value={Math.round(zoom * 100)} disabled={!photo} onChange={(e) => setZoom(Number(e.target.value) / 100)} />
               </label>
-              <span className="adm-tm-hint">{photo ? "Drag the photo on the card to position it" : "Upload a photo to zoom and position it"}</span>
+              <span className="adm-tm-hint">{photo ? "Drag the photo on the card to move it" : "Upload a photo to zoom and position it"}</span>
+              </div>
             </div>
           </div>
         </div>
