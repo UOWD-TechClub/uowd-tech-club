@@ -3352,7 +3352,7 @@ html[data-theme="dark"] .adm-lb::backdrop {
 }
 
 .adm-gb-lb-body {
-  padding: 28px 28px 8px;
+  padding: 28px;
 }
 
 .adm-gb-lb-foot {
@@ -3365,6 +3365,11 @@ html[data-theme="dark"] .adm-lb::backdrop {
   padding: 16px 28px 20px;
   border-top: 1px solid var(--adm-line-strong);
   background: var(--adm-panel);
+}
+
+.adm-gb-lb-foot > .adm-lb-message {
+  flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {

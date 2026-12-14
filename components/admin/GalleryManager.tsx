@@ -104,13 +104,17 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const [cropping, setCropping] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{ id: string; side: Side } | null>(null);
+  const closeOnPublish = useRef(false);
+  const saveForm = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<FormState & { saved?: number }, FormData>(async (previous, form) => {
     const result = await saveGallery(previous, form);
     // The next save must name the version this one made.
     if (result.saved) {
       setVersion(result.saved);
+      if (closeOnPublish.current) setEditing(null);
       setDirty(false);
     }
+    closeOnPublish.current = false;
     return result;
   }, {});
   const uploader = useUploader();
@@ -325,7 +329,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
 
   return (
     <>
-      <form action={action} className="adm-head">
+      <form ref={saveForm} action={action} className="adm-head">
         {title}
         <div className="adm-head-end">
           <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
@@ -450,7 +454,25 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
       </section>
 
       {(folder || single) && (
-        <EditDialog heading={folder ? "Edit folder" : "Edit photo"} onClose={() => setEditing(null)}>
+        <EditDialog
+          heading={folder ? "Edit folder" : "Edit photo"}
+          onClose={() => setEditing(null)}
+          deleteLabel={folder ? "Delete folder" : "Delete photo"}
+          onDelete={() => {
+            const item = folder ? { id: folder.id, kind: "folder" as const, title: folder.title } : { id: single!.id, kind: "photo" as const, title: single!.photo.event };
+            confirmRemove(item);
+          }}
+          // Publish puts the whole gallery live, as the page's Publish does,
+          // and closes the editor once it is saved. Save draft closes it and
+          // keeps the changes on the board, unpublished.
+          onPublish={() => {
+            if (!dirty) return setEditing(null);
+            closeOnPublish.current = true;
+            saveForm.current?.requestSubmit();
+          }}
+          pending={pending}
+          error={state.error}
+        >
           {folder ? (
             <FolderEditor
               key={folder.id}
@@ -464,7 +486,6 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                 select({ kind: "folder", id: to });
               }}
               onAll={(on) => toggleAll(folder.id, "folder", on)}
-              onDelete={() => remove(folder.id)}
               upload={uploader.upload}
               uploading={uploader.progress}
             />
@@ -475,7 +496,6 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
               inAll={inAll.has(single.id)}
               onChange={(change) => setSingle(single.id, change)}
               onAll={(on) => toggleAll(single.id, "photo", on)}
-              onDelete={() => remove(single.id)}
               upload={uploader.upload}
             />
           ) : null}
@@ -635,8 +655,17 @@ function BoardTile({ tile, align, selected, cropping, dragging, drop, movable, f
 const DRAG_TYPE = "application/x-utc-gallery-tile";
 
 /** The editor for one folder or photo, in a lightbox like the events page's.
- * It closes only from its × or Done: the changes wait for Publish. */
-function EditDialog({ heading, onClose, children }: { heading: string; onClose: () => void; children: ReactNode }) {
+ * It closes only from its ×, Save draft or Publish. */
+function EditDialog({ heading, onClose, deleteLabel, onDelete, onPublish, pending, error, children }: {
+  heading: string;
+  onClose: () => void;
+  deleteLabel: string;
+  onDelete: () => void;
+  onPublish: () => void;
+  pending: boolean;
+  error?: string;
+  children: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -665,10 +694,20 @@ function EditDialog({ heading, onClose, children }: { heading: string; onClose: 
         </header>
         <div className="adm-gb-lb-body">{children}</div>
         <footer className="adm-gb-lb-foot">
-          <p className="adm-note">Changes go live when you press Publish.</p>
-          <button type="button" className="adm-btn" onClick={onClose}>
-            Done
+          <button type="button" className="adm-btn adm-btn-danger" onClick={onDelete} disabled={pending}>
+            {deleteLabel}
           </button>
+          <div className="adm-lb-message">
+            <FormMessage error={error} />
+          </div>
+          <div className="adm-lb-actions">
+            <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={pending}>
+              Save draft
+            </button>
+            <button type="button" className="adm-btn" onClick={onPublish} disabled={pending}>
+              {pending ? "Publishing…" : "Publish"}
+            </button>
+          </div>
         </footer>
       </div>
     </dialog>
@@ -697,14 +736,13 @@ function AllToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => v
   );
 }
 
-function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, onDelete, upload, uploading }: {
+function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload, uploading }: {
   folder: GalleryFolderRecord;
   taken: (id: string) => boolean;
   inAll: boolean;
   onChange: (change: (folder: GalleryFolderRecord) => GalleryFolderRecord) => void;
   onRename: (id: string) => void;
   onAll: (on: boolean) => void;
-  onDelete: () => void;
   upload: (files: FileList) => Promise<FolderPhoto[]>;
   uploading: string | null;
 }) {
@@ -796,22 +834,15 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, onDelet
           </div>
         ))}
       </div>
-
-      <div className="adm-actions" style={{ justifyContent: "flex-start" }}>
-        <button type="button" className="adm-btn adm-btn-danger" onClick={() => window.confirm(`Delete the folder “${folder.title}”? (It is gone from the site once you publish.)`) && onDelete()}>
-          Delete folder
-        </button>
-      </div>
     </div>
   );
 }
 
-function PhotoEditor({ photo, inAll, onChange, onAll, onDelete, upload }: {
+function PhotoEditor({ photo, inAll, onChange, onAll, upload }: {
   photo: GalleryPhoto;
   inAll: boolean;
   onChange: (change: (photo: GalleryPhoto) => GalleryPhoto) => void;
   onAll: (on: boolean) => void;
-  onDelete: () => void;
   upload: (files: FileList) => Promise<FolderPhoto[]>;
 }) {
   const replace = useRef<HTMLInputElement>(null);
@@ -850,13 +881,7 @@ function PhotoEditor({ photo, inAll, onChange, onAll, onDelete, upload }: {
       <Text label="Place" value={photo.place} placeholder="Optional" onChange={(place) => set({ place: place || undefined })} />
       <Text label="Credit" required value={photo.credit} onChange={(credit) => set({ credit })} />
       <Text label="File name" required value={photo.file} onChange={(file) => set({ file })} />
-      <Text label="Focus point" value={photo.position} placeholder="center" onChange={(position) => set({ position: position || undefined })} />
       <AllToggle on={inAll} onChange={onAll} />
-      <div className="adm-actions" style={{ justifyContent: "flex-start" }}>
-        <button type="button" className="adm-btn adm-btn-danger" onClick={() => window.confirm(`Delete this photo? (It is gone from the site once you publish.)`) && onDelete()}>
-          Delete photo
-        </button>
-      </div>
     </div>
   );
 }
