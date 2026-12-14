@@ -24,7 +24,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -89,7 +88,6 @@ export function AppSidebar({ unread }: { unread: number }) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="adm-side-label">Sections</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="adm-side-menu" aria-label="Admin sections">
               {ADMIN_LINKS.map(({ href, label, icon: Icon }) => {
