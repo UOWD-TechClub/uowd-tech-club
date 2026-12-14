@@ -51,6 +51,14 @@ export default async function NewsStoryPage({ params }: PageProps<"/news/[slug]"
 
   const renderBlock = (block: StoryBlock, key: number) => {
     if (block.kind === "photo") {
+      // A photo added in the story, or the story's own.
+      if (block.src) {
+        return (
+          <figure key={key} className="utc-readme-photo">
+            <ThemedImage src={block.src} alt={block.alt ?? ""} fill sizes="(max-width: 900px) 90vw, 62vw" />
+          </figure>
+        );
+      }
       return (
         <figure key={key} className="utc-readme-photo">
           <ThemedImage

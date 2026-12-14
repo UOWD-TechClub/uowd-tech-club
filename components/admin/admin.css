@@ -870,6 +870,28 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
+/* Photo in story (StoryLightbox.tsx): a description, then the drop area. */
+.adm-story-photo {
+  display: grid;
+  gap: 10px;
+}
+
+.adm-dropzone.adm-story-photo-drop {
+  min-height: 90px;
+}
+
+.adm-story-photo-added {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-story-photo-added img {
+  width: 96px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
 .adm-dropzone[data-over] {
   background: color-mix(in srgb, var(--adm-cobalt) 16%, transparent);
 }

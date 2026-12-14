@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { deleteStory, saveStory } from "@/app/admin/(portal)/news/actions";
 import { formatNewsDate } from "@/components/news/newsContent";
+import { photoMarkup } from "@/lib/admin/storyMarkup";
 import type { FormState } from "@/lib/admin/forms";
 import type { StoryRecord } from "@/lib/cms/types";
 import { FormMessage, PublishButtons } from "./FormBits";
 import { PhotoFields } from "./PhotoFields";
+import { uploadImage } from "./uploadImage";
 
 const CATEGORIES = ["Workshop recap", "Event recap", "Announcement", "Competition", "Series", "Club life"];
 
@@ -34,6 +36,19 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
   const [date, setDate] = useState(story?.date ?? "");
   const [readTime, setReadTime] = useState(story?.readTime ?? "");
   const [photo, setPhoto] = useState(story?.photo.src ?? "");
+  const [bodyText, setBodyText] = useState(body);
+  // Where the cursor last was in the body; a photo goes after that line.
+  const caret = useRef<number | null>(null);
+
+  const addPhoto = (line: string) =>
+    setBodyText((text) => {
+      const from = caret.current ?? text.length;
+      const breakAt = text.indexOf("\n", from);
+      const at = breakAt === -1 ? text.length : breakAt;
+      const next = [text.slice(0, at).replace(/\s+$/, ""), line, text.slice(at).replace(/^\s+/, "")].filter(Boolean).join("\n\n");
+      caret.current = next.indexOf(line, at) + line.length;
+      return next;
+    });
 
   // Not on Esc, nor on a click outside it: closedby="none" tells the browser
   // so; where that is not supported, Esc is cancelled, and if the browser
@@ -109,13 +124,14 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
           <div className="adm-field">
             <label htmlFor="body" className="adm-required">Body</label>
             <div>
-              <textarea id="body" name="body" className="adm-textarea adm-textarea-tall" required defaultValue={body} placeholder={"## Overview\n\nWhat happened, in a paragraph or two.\n\n[photo]\n\n## What's next\n\nAnother section."} />
+              <textarea id="body" name="body" className="adm-textarea adm-textarea-tall" required value={bodyText} onChange={(e) => setBodyText(e.target.value)} onSelect={(e) => (caret.current = e.currentTarget.selectionEnd)} placeholder={"## Overview\n\nWhat happened, in a paragraph or two.\n\n[photo]\n\n## What's next\n\nAnother section."} />
               <p className="adm-hint">
                 Start each section with <code>## Title</code>. Leave a blank line between paragraphs. <code>[photo]</code> places the cover image; put
                 terminal commands between <code>```</code> lines.
               </p>
             </div>
           </div>
+          <StoryPhotoField onAdd={addPhoto} />
           <div className="adm-field">
             <span className="adm-label">Feature on News page</span>
             <label className="adm-toggle">
@@ -171,5 +187,88 @@ function DeleteButton({ title }: { title: string }) {
     >
       Delete
     </button>
+  );
+}
+
+/**
+ * Adds a photo inside the story: it uploads the image and puts its
+ * [photo: …] line in the body where the cursor was, or at the end.
+ */
+function StoryPhotoField({ onAdd }: { onAdd: (line: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [alt, setAlt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const [added, setAdded] = useState<string[]>([]);
+
+  async function take(file: File | undefined) {
+    if (!file) return;
+    if (!alt.trim()) {
+      setError("Describe the photo first: what it shows.");
+      if (input.current) input.current.value = "";
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const { src } = await uploadImage(file);
+      onAdd(photoMarkup(src, alt));
+      setAdded((list) => [...list, src]);
+      setAlt("");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The upload failed.");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <div className="adm-field">
+      <span className="adm-label">Photo in story</span>
+      <div className="adm-story-photo">
+        <input
+          aria-label="What the photo shows"
+          className="adm-input"
+          maxLength={200}
+          placeholder="Describe the photo, e.g. Members at the lab benches"
+          value={alt}
+          onChange={(e) => setAlt(e.target.value)}
+        />
+        <input ref={input} type="file" accept="image/*" className="adm-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => take(e.target.files?.[0])} />
+        <button
+          type="button"
+          className="adm-dropzone adm-story-photo-drop"
+          data-over={over || undefined}
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            take(e.dataTransfer.files[0]);
+          }}
+        >
+          {busy ? "Uploading…" : "+ Add photo: drop an image here, or choose one"}
+        </button>
+        {error && <p className="adm-hint" style={{ color: "var(--adm-red)" }}>{error}</p>}
+        {added.length > 0 && (
+          <div className="adm-story-photo-added">
+            {added.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element -- a preview of the upload
+              <img key={src} src={src} alt="" />
+            ))}
+          </div>
+        )}
+        <p className="adm-hint">
+          The photo goes in the body after the line the cursor is on, as <code>[photo: …]</code>. Move or delete that line to move or remove it.
+        </p>
+      </div>
+    </div>
   );
 }

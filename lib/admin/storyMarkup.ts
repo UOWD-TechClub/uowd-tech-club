@@ -8,18 +8,28 @@ import { FormError, slugify } from "./forms";
 //
 //   [photo]
 //
+//   [photo: /media/lab-night.webp | Members at the lab benches]
+//
 //   ```
 //   git checkout -b feature/my-first-pr
 //   ```
 //
 // "## " starts a section (its title goes in the table of contents), "[photo]"
-// places the story's photo, and ``` fences hold terminal commands.
+// places the story's photo, "[photo: <image> | <description>]" another photo,
+// and ``` fences hold terminal commands.
+
+const PHOTO = /^\[photo:\s*(\S+)\s*(?:\|\s*(.*?))?\s*\]$/;
+
+/** A photo added in the story, as its line in the body. */
+export function photoMarkup(src: string, alt: string): string {
+  return `[photo: ${src} | ${alt.replace(/[\]\r\n]+/g, " ").trim()}]`;
+}
 
 export function sectionsToMarkup(sections: readonly StorySection[]): string {
   return sections
     .map((section) => {
       const blocks = section.blocks.map((block) => {
-        if (block.kind === "photo") return "[photo]";
+        if (block.kind === "photo") return block.src ? photoMarkup(block.src, block.alt ?? "") : "[photo]";
         if (block.kind === "code") return ["```", ...block.lines, "```"].join("\n");
         return block.text;
       });
@@ -68,6 +78,12 @@ export function markupToSections(markup: string): StorySection[] {
     } else if (trimmed === "[photo]") {
       endParagraph();
       current().push({ kind: "photo" });
+    } else if (PHOTO.test(trimmed)) {
+      endParagraph();
+      const [, src, alt = ""] = trimmed.match(PHOTO)!;
+      if (!/^\/(images|media)\/[\w./-]+$/.test(src) || src.includes("..")) throw new FormError(`"${trimmed}" is not a photo uploaded here.`);
+      if (!alt.trim()) throw new FormError(`Describe the photo ${src}: write it after a | inside its [photo: …].`);
+      current().push({ kind: "photo", src, alt: alt.trim() });
     } else if (trimmed.startsWith("```")) {
       endParagraph();
       current();

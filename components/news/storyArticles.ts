@@ -4,8 +4,8 @@
 
 export type StoryBlock =
   | { kind: "text"; text: string }
-  /** The story's own photo (its card photo), shown wide. */
-  | { kind: "photo" }
+  /** A photo shown wide: the story's own (its card photo), or one added in the story with its own `src` and `alt`. */
+  | { kind: "photo"; src?: string; alt?: string }
   /** Terminal commands; the first word of each line is highlighted. */
   | { kind: "code"; lines: readonly string[] };
 
