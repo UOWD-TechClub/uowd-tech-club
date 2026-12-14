@@ -139,6 +139,10 @@ export async function saveHighlights(_previous: FormState, form: FormData): Prom
         value: text(form, "statValue", { required: true, label: "Number", max: 12 }),
         label: text(form, "statLabel", { required: true, label: "Number label", max: 60 }),
       },
+      board: {
+        title: text(form, "boardTitle", { required: true, label: "Board tile heading", max: 60 }),
+        href: link(form, "boardHref", { required: true, label: "Board tile link" }),
+      },
       trending: [0, 1, 2, 3, 4]
         .map((i) => ({
           title: text(form, `trending${i}Title`, { label: `Trending ${i + 1}`, max: 140 }),
@@ -155,7 +159,8 @@ export async function saveHighlights(_previous: FormState, form: FormData): Prom
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/news?view=highlights&saved=1");
+  // The lightbox closes, and the list says the highlights were saved.
+  redirect("/admin/news?highlights=saved");
 }
 
 /** The news page's Publish: the admin copy of the news goes on the website. */

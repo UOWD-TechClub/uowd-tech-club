@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
 import { FilterSelect } from "@/components/admin/FilterSelect";
-import { HighlightsEditor } from "@/components/admin/HighlightsEditor";
+import { HighlightsLightbox } from "@/components/admin/HighlightsLightbox";
 import { StoryLightbox } from "@/components/admin/StoryLightbox";
 import { formatNewsDate, storyHref } from "@/components/news/newsContent";
 import { sectionsToMarkup } from "@/lib/admin/storyMarkup";
@@ -30,6 +30,7 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
   const params = await searchParams;
   // The admin copy: what Done and Save draft saved, live or not yet.
   const { doc: news, version, pending } = await readStaged("news");
+  // ?view=highlights opens the page highlights in their lightbox.
   const highlights = params.view === "highlights";
   const filter: Filter = FILTERS.some(({ key }) => key === params.filter) ? (params.filter as Filter) : "all";
   const search = typeof params.q === "string" ? params.q.trim() : "";
@@ -67,20 +68,6 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
     </div>
   );
 
-  if (highlights) {
-    return (
-      <section aria-labelledby="news-title">
-        {head}
-        <div className="adm-events-bar">
-          <Link href="/admin/news" className="adm-btn adm-btn-ghost">
-            ← All stories
-          </Link>
-        </div>
-        <HighlightsEditor news={news} version={version} saved={Boolean(params.saved)} />
-      </section>
-    );
-  }
-
   return (
     <>
       <section aria-labelledby="news-title">
@@ -89,6 +76,7 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
         {params.published && <p className="adm-flash" style={{ marginBottom: 20 }}>Published. The website shows the news now.</p>}
         {params.conflict && <p className="adm-error" role="alert" style={{ marginBottom: 20 }}>Someone else changed the live news. Reload, then publish again.</p>}
         {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Story saved. Press Publish to put it on the website.</p>}
+        {params.highlights && <p className="adm-flash" style={{ marginBottom: 20 }}>Page highlights saved. Press Publish to put them on the website.</p>}
         {/* The filter on the left, picked from a dropdown; the search, Page
             highlights and + New story on the right. Both submit as one form,
             so a search keeps the filter and the other way round. */}
@@ -104,7 +92,7 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
               <Search aria-hidden="true" className="adm-search-icon" />
               <input type="search" name="q" className="adm-input adm-search-input" defaultValue={search} placeholder="Search stories" aria-label="Search stories" />
             </div>
-            <Link href="/admin/news?view=highlights" className="adm-btn adm-btn-ghost">
+            <Link href={`/admin/news?${keep({ view: "highlights" })}`} scroll={false} className="adm-btn adm-btn-ghost">
               Page highlights
             </Link>
             <Link href={`/admin/news?${keep({ edit: "new" })}`} scroll={false} className="adm-btn">
@@ -156,6 +144,8 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
           <p className="adm-empty">{search ? `No stories match “${search}”.` : "No stories here yet."}</p>
         )}
       </section>
+
+      {highlights && !open && <HighlightsLightbox news={news} version={version} closeHref={closeHref} />}
 
       {open && (
         <StoryLightbox

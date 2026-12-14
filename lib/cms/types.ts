@@ -32,6 +32,8 @@ export type NewsDoc = {
   announcement: { kicker: string; title: string; date: string; href: string };
   recap: { kicker: string; title: string; href: string; photo: NewsPhoto };
   stat: { value: string; label: string };
+  /** The Meet the board tile's heading and link; the built-in ones while unset. Its faces come from the Teams page. */
+  board?: { title: string; href: string };
   trending: { title: string; href: string }[];
   stories: StoryRecord[];
 };

@@ -3990,3 +3990,165 @@ html[data-theme="dark"] .adm-gf {
     transform: none;
   }
 }
+
+/* --- Page highlights lightbox (HighlightsLightbox.tsx) ----------------------
+   The News page's top tiles from News.css on the site's cobalt grid, with
+   every piece of text an editable field, like the events editor. */
+/* News.css loads after this file, so these name the lightbox too. */
+.adm-lb .utc-news-hero.adm-hl-hero {
+  padding-block: 0;
+}
+
+.adm .adm-lb .adm-hl-fit {
+  width: auto;
+  field-sizing: content;
+  min-width: 2ch;
+}
+
+.adm .adm-lb .adm-hl-lines {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  text-wrap: balance;
+}
+
+.adm-lb .utc-news-stat-value {
+  display: flex;
+  align-items: flex-end;
+}
+
+.adm-lb .utc-news-stat-value::after {
+  flex-shrink: 0;
+}
+
+.adm .adm-lb .utc-news-stat-value .adm-hl-fit {
+  height: 0.9em;
+  padding-block: 0;
+  line-height: 0.85;
+}
+
+.adm-lb .utc-news-trending-title > span {
+  font-family: inherit;
+}
+
+/* The photo fills its tile, as next/image's fill does on the site. */
+.adm-hl-photo,
+.adm-hl-drop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.adm-hl-hero .utc-news-avatars img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.adm-hl-photo-tools {
+  position: absolute;
+  top: clamp(1rem, 1.8vw, 1.5rem);
+  right: clamp(1rem, 1.8vw, 1.5rem);
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.adm-hl-photo-btn {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #fff;
+  background: rgb(6 24 92 / 0.6);
+  color: #fff;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.adm-hl-photo-btn:hover {
+  background: #fff;
+  color: var(--utc-cobalt);
+}
+
+.adm-hl-photo-error {
+  max-width: 16rem;
+  padding: 4px 8px;
+  background: #fff;
+  color: var(--adm-red);
+  font-size: 12px;
+}
+
+/* A tile's link: a small field with a link mark, in the tile's ink. */
+.adm-hl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.adm-hl-link svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.adm .adm-lb .adm-hl-link .adm-lb-field {
+  width: 15ch;
+}
+
+.utc-news-read .adm-hl-link {
+  margin-left: 0.5rem;
+}
+
+.adm-hl-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: auto;
+}
+
+.adm-hl-cta .utc-news-arrow-button {
+  margin-top: 0;
+}
+
+.adm-hl-trend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding-block: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.adm-hl-trend-text {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.adm-hl-note {
+  margin: 0;
+  color: var(--adm-muted);
+  font-size: 13px;
+}

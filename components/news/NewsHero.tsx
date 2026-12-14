@@ -13,6 +13,7 @@ import {
 // one featured piece, and the digest sign-up underneath.
 export function NewsHero({ news }: { news: Omit<NewsDoc, "stories"> }) {
   const { featured: FEATURED_STORY, announcement: ANNOUNCEMENT, recap: RECAP_STORY, stat: CLUB_STAT, trending: TRENDING } = news;
+  const board = news.board ?? BOARD;
   return (
     <section className="utc-news-hero" aria-labelledby="utc-news-title">
       <header className="utc-news-heading">
@@ -81,9 +82,9 @@ export function NewsHero({ news }: { news: Omit<NewsDoc, "stories"> }) {
           <p className="utc-news-kicker">{CLUB_STAT.label}</p>
         </div>
 
-        <Link href={BOARD.href} className="utc-news-tile utc-news-board" style={{ "--i": 4 } as CSSProperties}>
+        <Link href={board.href} className="utc-news-tile utc-news-board" style={{ "--i": 4 } as CSSProperties}>
           <div className="utc-news-board-top">
-            <h2>{BOARD.title}</h2>
+            <h2>{board.title}</h2>
             <EventArrow />
           </div>
           <ul className="utc-news-avatars" aria-label="The core team">
