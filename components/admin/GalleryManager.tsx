@@ -563,6 +563,22 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
   onDrop: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
+  // A folder's heading on two lines or more: its tags stack in a column, in
+  // the corner clear of the heading, rather than sitting in one row over it.
+  const folderTitle = useRef<HTMLSpanElement>(null);
+  const [tallTitle, setTallTitle] = useState(false);
+  useEffect(() => {
+    const title = folderTitle.current;
+    if (!title) return;
+    const measure = () => {
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight) || title.offsetHeight;
+      setTallTitle(title.offsetHeight > lineHeight * 1.5);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, [tile.title, tile.kind, cropping]);
   const [x, y] = focusOf(tile.position);
   const ratio = tile.width && tile.height ? tile.width / tile.height : 1.5;
 
@@ -656,9 +672,9 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
               </span>
             ))}
           </span>
-          <span className="adm-gf-front">
+          <span className="adm-gf-front" data-tall-title={tallTitle || undefined}>
             {size && <span className="adm-gf-tags">{size}</span>}
-            <span className="adm-gf-title">{tile.title}</span>
+            <span ref={folderTitle} className="adm-gf-title">{tile.title}</span>
             <button
               type="button"
               className="adm-gf-open"

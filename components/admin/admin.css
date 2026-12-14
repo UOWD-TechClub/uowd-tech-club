@@ -3812,6 +3812,13 @@ html[data-theme="dark"] .adm-lb::backdrop {
   right: 5.4cqw;
 }
 
+/* With a heading of two lines or more, "Not in All" goes under the other
+   tag, so the pair stays in the corner, clear of the heading. */
+.adm-gf-front[data-tall-title] .adm-gf-tags > .adm-gb-tags {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .adm-gf-title {
   font-family: var(--font-display);
   font-size: clamp(16px, 7.7cqw, 30px);
