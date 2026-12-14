@@ -69,9 +69,20 @@ export function EventLightbox({ event, version, builtIn, closeHref }: {
   const types = event && !EVENT_TYPES.includes(event.type) ? [event.type, ...EVENT_TYPES] : EVENT_TYPES;
   const bars = useMemo(() => barcodeBars(event?.slug || "new-event"), [event?.slug]);
 
+  // It closes only from the × or by saving or deleting (which leave the
+  // page): not on Esc, nor on a click outside it. closedby="none" tells the
+  // browser so; where that is not supported, Esc is cancelled, and if the
+  // browser closes it anyway, it opens again.
   useEffect(() => {
     const box = dialog.current;
-    if (box && !box.open) box.showModal();
+    if (!box) return;
+    box.setAttribute("closedby", "none");
+    if (!box.open) box.showModal();
+    const reopen = () => {
+      if (box.isConnected && !box.open) box.showModal();
+    };
+    box.addEventListener("close", reopen);
+    return () => box.removeEventListener("close", reopen);
   }, []);
 
   const close = () => router.replace(closeHref, { scroll: false });
@@ -88,13 +99,7 @@ export function EventLightbox({ event, version, builtIn, closeHref }: {
       ref={dialog}
       className="adm-lb"
       aria-labelledby="adm-lb-heading"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+      onCancel={(e) => e.preventDefault()}
     >
       <form action={action} className="adm-lb-frame">
         <input type="hidden" name="original" value={event?.slug ?? ""} />
