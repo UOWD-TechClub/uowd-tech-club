@@ -2,13 +2,17 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/session";
+import { getAdmin, requireRole } from "@/lib/auth/session";
+import { canEdit } from "@/lib/auth/roles";
 import { logActivity } from "@/lib/cms/activity";
 import { getDb } from "@/lib/cms/db";
 
 /** Marks a message read once it is open on screen (components/admin/MarkRead.tsx). */
+// Opening a message is not a change of its own: for someone without the
+// inbox role it stays unread, with no dialog.
 export async function markRead(id: string) {
-  await requireAdmin();
+  const admin = await getAdmin();
+  if (!admin || !canEdit(admin.roles, "inbox")) return;
   const db = await getDb();
   await db.prepare("UPDATE messages SET read_at = ? WHERE id = ? AND read_at IS NULL").bind(Date.now(), id).run();
   refresh();
@@ -16,7 +20,7 @@ export async function markRead(id: string) {
 
 /** Mark read or unread, archive or restore, or delete a contact message. */
 export async function updateMessage(form: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("inbox");
   const id = String(form.get("id") ?? "");
   const intent = String(form.get("intent") ?? "");
   const db = await getDb();

@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
 import { removeAdmin } from "@/app/admin/(portal)/admins/actions";
-import { AccountForm, AddAdminForm } from "./AdminForms";
+import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import { AccountForm, AddAdminForm, RolesForm } from "./AdminForms";
 import { ConfirmButton } from "./FormBits";
 
-export type AdminListItem = { id: string; name: string; email: string; added: string; lastSignIn: string };
+export type AdminListItem = { id: string; name: string; email: string; roles: Role[]; added: string; lastSignIn: string };
 
 type Tab = "admins" | "add" | "password";
 
@@ -18,8 +19,8 @@ function initials(name: string) {
 }
 
 /**
- * The admins page below its heading: tabs for the list, adding an admin and
- * your own name and password. Every panel stays mounted (only hidden), so a
+ * The users page below its heading: tabs for the list (with each user's
+ * roles), adding a user and your own name and password. Every panel stays mounted (only hidden), so a
  * half-filled form or its error survives a look at another tab.
  */
 export function AdminsTabs({
@@ -28,6 +29,7 @@ export function AdminsTabs({
   meName,
   initialTab = "admins",
   added,
+  rolesSaved,
   passwordChanged,
 }: {
   admins: AdminListItem[];
@@ -35,10 +37,14 @@ export function AdminsTabs({
   meName: string;
   initialTab?: Tab;
   added?: string;
+  /** The user whose roles were just saved. */
+  rolesSaved?: string;
   passwordChanged?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState("");
+  // The user whose roles are open for editing under their row.
+  const [editing, setEditing] = useState<string | null>(null);
   const base = useId();
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ admins: null, add: null, password: null });
 
@@ -64,11 +70,19 @@ export function AdminsTabs({
   }
 
   const needle = query.trim().toLowerCase();
-  const shown = needle ? admins.filter((a) => a.name.toLowerCase().includes(needle) || a.email.toLowerCase().includes(needle)) : admins;
+  const shown = needle
+    ? admins.filter(
+        (a) =>
+          a.name.toLowerCase().includes(needle) ||
+          a.email.toLowerCase().includes(needle) ||
+          a.roles.some((role) => ROLE_LABELS[role].toLowerCase().includes(needle)),
+      )
+    : admins;
+  const savedName = rolesSaved && admins.find((a) => a.id === rolesSaved)?.name;
 
   return (
     <>
-      <div className="adm-tabs" role="tablist" aria-label="Admins">
+      <div className="adm-tabs" role="tablist" aria-label="Users">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -92,20 +106,22 @@ export function AdminsTabs({
 
       <div role="tabpanel" id={`${base}-panel-admins`} aria-labelledby={`${base}-tab-admins`} hidden={tab !== "admins"} className="adm-tab-panel">
         {added && <p className="adm-flash" style={{ marginBottom: 20 }}>Added {added}.</p>}
+        {savedName && <p className="adm-flash" style={{ marginBottom: 20 }}>Saved {savedName}&apos;s roles.</p>}
         <div className="adm-admins-tools">
           <label className="adm-admins-search">
-            <span className="adm-sr">Search names and emails</span>
+            <span className="adm-sr">Search names, emails and roles</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 5 5" />
             </svg>
-            <input className="adm-input" type="search" placeholder="Search names and emails" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="adm-input" type="search" placeholder="Search names, emails and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         </div>
         <table className="adm-table adm-admins-table">
           <thead>
             <tr>
-              <th>Admin</th>
+              <th>User</th>
+              <th>Roles</th>
               <th className="adm-hide-sm">Added</th>
               <th>Last sign-in</th>
               <th>
@@ -115,7 +131,8 @@ export function AdminsTabs({
           </thead>
           <tbody>
             {shown.map((admin) => (
-              <tr key={admin.id} className="adm-row">
+              <Fragment key={admin.id}>
+              <tr className="adm-row">
                 <td>
                   <div className="adm-admin-cell">
                     <span className="adm-monogram" aria-hidden="true">{initials(admin.name)}</span>
@@ -127,22 +144,54 @@ export function AdminsTabs({
                     </div>
                   </div>
                 </td>
+                <td>
+                  <ul className="adm-role-tags" aria-label={`${admin.name}'s roles`}>
+                    {admin.roles.length ? (
+                      admin.roles.map((role) => (
+                        <li key={role} className="adm-tag" data-role={role}>
+                          {ROLE_LABELS[role]}
+                        </li>
+                      ))
+                    ) : (
+                      <li className="adm-note">None</li>
+                    )}
+                  </ul>
+                </td>
                 <td className="adm-cell-mono adm-hide-sm">{admin.added}</td>
                 <td className="adm-cell-mono">{admin.lastSignIn}</td>
                 <td>
+                  {/* No one changes their own roles or removes themselves. */}
                   {admin.id !== meId && (
-                    <form action={removeAdmin} className="adm-row-actions adm-admins-actions">
-                      <input type="hidden" name="id" value={admin.id} />
-                      <ConfirmButton label="Remove" className="adm-btn adm-btn-danger adm-admins-remove" confirm={`Remove ${admin.name}? They are signed out straight away.`} />
-                    </form>
+                    <div className="adm-row-actions adm-admins-actions">
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn-ghost adm-admins-roles"
+                        aria-expanded={editing === admin.id}
+                        onClick={() => setEditing(editing === admin.id ? null : admin.id)}
+                      >
+                        Roles
+                      </button>
+                      <form action={removeAdmin}>
+                        <input type="hidden" name="id" value={admin.id} />
+                        <ConfirmButton label="Remove" className="adm-btn adm-btn-danger adm-admins-remove" confirm={`Remove ${admin.name}? They are signed out straight away.`} />
+                      </form>
+                    </div>
                   )}
                 </td>
               </tr>
+              {editing === admin.id && (
+                <tr className="adm-roles-row">
+                  <td colSpan={5}>
+                    <RolesForm id={admin.id} roles={admin.roles} onCancel={() => setEditing(null)} />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={4} className="adm-cell-mono adm-admins-none">
-                  No admins match “{query.trim()}”
+                <td colSpan={5} className="adm-cell-mono adm-admins-none">
+                  No users match “{query.trim()}”
                 </td>
               </tr>
             )}
@@ -152,7 +201,7 @@ export function AdminsTabs({
 
       <div role="tabpanel" id={`${base}-panel-add`} aria-labelledby={`${base}-tab-add`} hidden={tab !== "add"} className="adm-tab-panel">
         <div className="adm-tab-form adm-form-card">
-          <h2 className="adm-form-card-title">Add an admin</h2>
+          <h2 className="adm-form-card-title">Add a user</h2>
           <div className="adm-form-card-body">
             <AddAdminForm />
           </div>

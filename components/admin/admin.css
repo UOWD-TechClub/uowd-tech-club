@@ -2571,6 +2571,213 @@ html[data-theme="dark"] .adm {
   }
 }
 
+/* --- Users: roles ------------------------------------------------------------- */
+
+/* A user's roles, as tags in the list. */
+.adm-role-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-role-tags .adm-tag[data-role="admin"] {
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+}
+
+.adm-admins-actions {
+  gap: 10px;
+}
+
+/* The roles editor opens under the user's row. */
+.adm-roles-row td {
+  padding: 4px 12px 24px;
+  border-top: 0;
+}
+
+.adm-roles-form {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-wash);
+}
+
+.adm-roles-label {
+  margin: 0;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adm-roles-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* The role checkboxes, as the filter chips: ticked ones fill in cobalt. */
+.adm-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-role {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  color: var(--adm-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.adm-role input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.adm-role:hover {
+  background: var(--adm-hover-fill);
+}
+
+.adm-role:has(input:checked) {
+  border-color: var(--adm-cobalt);
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+}
+
+/* Covered by Admin: ticked, but not a choice of their own. */
+.adm-role:has(input:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.adm-role:has(input:focus-visible) {
+  outline: 2px solid var(--adm-blue);
+  outline-offset: 2px;
+}
+
+/* --- No access (AccessGate.tsx) ---------------------------------------------- */
+
+/* The gate adds no box of its own around the page. */
+.adm-gate {
+  display: contents;
+}
+
+.adm-noaccess {
+  width: min(100% - 32px, 480px);
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--adm-ink);
+}
+
+.adm-noaccess::backdrop {
+  background: rgb(5 12 40 / 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+html[data-theme="dark"] .adm-noaccess::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.adm-noaccess-box {
+  position: relative;
+  padding: 34px 32px 30px;
+  border-top: 4px solid var(--adm-cobalt);
+  background: var(--adm-panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+  animation: adm-lb-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.adm-noaccess-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--adm-line-strong);
+  background: transparent;
+  color: var(--adm-cobalt);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.adm-noaccess-close:hover {
+  background: var(--adm-hover-fill);
+}
+
+.adm-noaccess-close:focus-visible {
+  outline: 2px solid var(--adm-blue);
+  outline-offset: 2px;
+}
+
+.adm-noaccess-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  margin-bottom: 20px;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+}
+
+.adm-noaccess-title {
+  margin: 0 0 12px;
+  color: var(--adm-cobalt);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.adm-noaccess-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.adm-noaccess-note {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--adm-line);
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  .adm-noaccess-box {
+    padding: 28px 22px 24px;
+  }
+}
+
 /* --- Events: the ticket wall, and the lightbox editor --------------------------- */
 
 /* Search, beside "+ New event" in the heading row. */

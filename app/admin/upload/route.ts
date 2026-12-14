@@ -1,10 +1,11 @@
+import { canEdit } from "@/lib/auth/roles";
 import { getAdmin } from "@/lib/auth/session";
 import { getDb, getMediaBucket } from "@/lib/cms/db";
 import { MEDIA_PREFIX } from "@/lib/media";
 
 // Takes one image from the admin portal (already resized in the browser) and
 // keeps it in the MEDIA R2 bucket under a new random key, served at
-// /media/<key>. Admins only.
+// /media/<key>. Only for users whose roles change a section with images.
 
 const TYPES: Record<string, string> = {
   "image/webp": "webp",
@@ -18,6 +19,9 @@ const MAX_BYTES = 8 * 1024 * 1024;
 export async function POST(request: Request) {
   const admin = await getAdmin();
   if (!admin) return Response.json({ error: "Sign in again to upload." }, { status: 401 });
+  if (!(["events", "news", "gallery"] as const).some((section) => canEdit(admin.roles, section))) {
+    return Response.json({ error: "You don't have access to upload images." }, { status: 403 });
+  }
 
   // The session cookie is SameSite=Lax; this also refuses posts from other sites.
   const origin = request.headers.get("origin");

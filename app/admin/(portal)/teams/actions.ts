@@ -2,7 +2,7 @@
 
 import { DEFAULT_BOARD_PEOPLE } from "@/components/teams/teamRoster";
 import { FormError, type FormState } from "@/lib/admin/forms";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { ContentConflictError, writeContent } from "@/lib/cms/content";
 import { EXECUTIVE_TEAMS, type Executive, type TeamsDoc } from "@/lib/cms/types";
@@ -56,7 +56,7 @@ function teamsOf(json: string): TeamsDoc {
 }
 
 export async function saveTeams(_previous: FormState, form: FormData): Promise<FormState & { saved?: number }> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("teams");
   try {
     const doc = teamsOf(String(form.get("teams") ?? ""));
     const version = await writeContent("teams", doc, Number(form.get("version")) || 0, admin.email);

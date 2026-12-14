@@ -39,7 +39,7 @@ export const ADMIN_LINKS = [
   { href: "/admin/news", label: "News", icon: Newspaper },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
   { href: "/admin/inbox", label: "Inbox", icon: Inbox },
-  { href: "/admin/admins", label: "Admins", icon: ShieldCheck },
+  { href: "/admin/admins", label: "Users", icon: ShieldCheck },
 ] as const;
 
 // On the folded rail shadcn makes each button an !important 32px square;

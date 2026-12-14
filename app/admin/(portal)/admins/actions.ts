@@ -3,11 +3,19 @@
 import { redirect } from "next/navigation";
 import { FormError, text, type FormState } from "@/lib/admin/forms";
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "@/lib/auth/password";
-import { requireAdmin } from "@/lib/auth/session";
+import { ROLE_LABELS, rolesFrom } from "@/lib/auth/roles";
+import { requireAdmin, requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { getDb } from "@/lib/cms/db";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The roles ticked in the form: at least one. */
+function pickedRoles(form: FormData) {
+  const roles = rolesFrom(form.getAll("roles"));
+  if (roles.length === 0) throw new FormError("Pick at least one role.");
+  return roles;
+}
 
 function newPassword(form: FormData, name = "password") {
   const password = String(form.get(name) ?? "");
@@ -17,21 +25,22 @@ function newPassword(form: FormData, name = "password") {
 }
 
 export async function addAdmin(_previous: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   let email: string;
   try {
     const name = text(form, "name", { required: true, label: "Name", max: 80 });
     email = text(form, "email", { required: true, label: "Email", max: 200 }).toLowerCase();
     if (!EMAIL.test(email)) throw new FormError("That email address doesn't look right.");
+    const roles = pickedRoles(form);
     const hash = await hashPassword(newPassword(form));
     const db = await getDb();
     const exists = await db.prepare("SELECT 1 FROM admins WHERE email = ?").bind(email).first();
-    if (exists) throw new FormError(`${email} is already an admin.`);
+    if (exists) throw new FormError(`${email} is already a user.`);
     await db
-      .prepare("INSERT INTO admins (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(crypto.randomUUID(), email, name, hash, Date.now())
+      .prepare("INSERT INTO admins (id, email, name, password_hash, roles, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), email, name, hash, roles.join(","), Date.now())
       .run();
-    await logActivity(admin.name, "added", `admin ${name}`);
+    await logActivity(admin.name, "added", `user ${name}`);
   } catch (error) {
     if (error instanceof FormError) return { error: error.message };
     throw error;
@@ -40,7 +49,7 @@ export async function addAdmin(_previous: FormState, form: FormData): Promise<Fo
 }
 
 export async function removeAdmin(form: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("admin");
   const id = String(form.get("id") ?? "");
   // No one removes themselves (so the portal always keeps an admin).
   if (id && id !== admin.id) {
@@ -48,9 +57,28 @@ export async function removeAdmin(form: FormData) {
     const removed = await db.prepare("SELECT name FROM admins WHERE id = ?").bind(id).first<{ name: string }>();
     // Their sessions go with them (ON DELETE CASCADE needs foreign keys on, so delete explicitly too).
     await db.batch([db.prepare("DELETE FROM sessions WHERE admin_id = ?").bind(id), db.prepare("DELETE FROM admins WHERE id = ?").bind(id)]);
-    if (removed) await logActivity(admin.name, "removed", `admin ${removed.name}`);
+    if (removed) await logActivity(admin.name, "removed", `user ${removed.name}`);
   }
   redirect("/admin/admins");
+}
+
+/** A user's roles. No one changes their own, so an admin can't lock themselves (and the portal) out. */
+export async function updateRoles(_previous: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireRole("admin");
+  const id = String(form.get("id") ?? "");
+  try {
+    if (!id || id === admin.id) throw new FormError("You can't change your own roles.");
+    const roles = pickedRoles(form);
+    const db = await getDb();
+    const user = await db.prepare("SELECT name FROM admins WHERE id = ?").bind(id).first<{ name: string }>();
+    if (!user) throw new FormError("This user was removed by someone else. Reload the page.");
+    await db.prepare("UPDATE admins SET roles = ? WHERE id = ?").bind(roles.join(","), id).run();
+    await logActivity(admin.name, "set the roles of", `${user.name} to ${roles.map((role) => ROLE_LABELS[role]).join(", ")}`);
+  } catch (error) {
+    if (error instanceof FormError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/admin/admins?roles=${encodeURIComponent(id)}`);
 }
 
 /** Your own name, and your password when a new one is filled in (which needs the current one). */

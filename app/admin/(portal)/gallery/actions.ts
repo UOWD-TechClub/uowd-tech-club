@@ -1,7 +1,7 @@
 "use server";
 
 import { FormError, slugify, type FormState } from "@/lib/admin/forms";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 import type { GalleryCategory, GalleryDoc, GalleryFolderRecord, GallerySingleRecord, GalleryTileSize } from "@/lib/cms/types";
@@ -146,7 +146,7 @@ export type GallerySaveState = FormState & {
  * board too if it has unsaved changes, then puts the admin copy on the website.
  */
 export async function saveGallery(_previous: GallerySaveState, form: FormData): Promise<GallerySaveState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("gallery");
   const publish = form.get("intent") === "publish";
   // The version the board saved, so a publish that fails after the save still
   // hands the editor the version its next save must name.

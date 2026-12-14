@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { storyHref, TRENDING_SLOTS } from "@/components/news/newsContent";
 import { date, FormError, image, link, position, slug, status, text, version, type FormState } from "@/lib/admin/forms";
 import { markupToSections, readTimeFor } from "@/lib/admin/storyMarkup";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 import type { NewsDoc, StoryRecord } from "@/lib/cms/types";
@@ -46,7 +46,7 @@ function readStory(form: FormData): StoryRecord {
 }
 
 export async function saveStory(_previous: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("news");
   const original = String(form.get("original") ?? "");
   let saved: StoryRecord;
   try {
@@ -93,7 +93,7 @@ export async function saveStory(_previous: FormState, form: FormData): Promise<F
 }
 
 export async function deleteStory(form: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("news");
   // The story's address before any edit in the open editor.
   const target = String(form.get("original") ?? "");
   const { doc, version: current } = await readStaged("news");
@@ -107,7 +107,7 @@ export async function deleteStory(form: FormData) {
 
 /** The News page's top tiles: featured story, announcement, recap, the members number and "trending". */
 export async function saveHighlights(_previous: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("news");
   try {
     const { doc } = await readStaged("news");
     const recapPhoto = readPhoto(form, "recapPhoto", "Recap photo");
@@ -165,7 +165,7 @@ export async function saveHighlights(_previous: FormState, form: FormData): Prom
 
 /** The news page's Publish: the admin copy of the news goes on the website. */
 export async function publishNews() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("news");
   let changed = false;
   try {
     changed = await publishStaged("news", admin.email);

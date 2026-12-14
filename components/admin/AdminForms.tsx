@@ -1,9 +1,56 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { addAdmin, updateAccount } from "@/app/admin/(portal)/admins/actions";
+import { addAdmin, updateAccount, updateRoles } from "@/app/admin/(portal)/admins/actions";
 import type { FormState } from "@/lib/admin/forms";
+import { ROLE_HINTS, ROLE_LABELS, ROLES, type Role } from "@/lib/auth/roles";
+import { ALWAYS_ALLOWED } from "./AccessGate";
 import { FormMessage, SaveButton } from "./FormBits";
+
+/**
+ * The role checkboxes, sent as `roles`. Admin covers every section, so while
+ * it is ticked the others show ticked and can't be changed (and aren't sent).
+ */
+export function RolePicker({ initial = [], idPrefix }: { initial?: Role[]; idPrefix: string }) {
+  const [picked, setPicked] = useState<Role[]>(initial);
+  const admin = picked.includes("admin");
+  const toggle = (role: Role, on: boolean) => setPicked((list) => (on ? [...list, role] : list.filter((r) => r !== role)));
+  return (
+    <div className="adm-roles" role="group" aria-labelledby={`${idPrefix}-roles`}>
+      {ROLES.map((role) => (
+        <label key={role} className="adm-role" data-role={role} title={ROLE_HINTS[role]}>
+          <input
+            type="checkbox"
+            name="roles"
+            value={role}
+            checked={picked.includes(role) || (admin && role !== "admin")}
+            disabled={admin && role !== "admin"}
+            onChange={(e) => toggle(role, e.target.checked)}
+          />
+          <span>{ROLE_LABELS[role]}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** A user's roles, edited under their row in the list. */
+export function RolesForm({ id, roles, onCancel }: { id: string; roles: Role[]; onCancel: () => void }) {
+  const [state, action] = useActionState<FormState, FormData>(updateRoles, {});
+  const prefix = `roles-${id}`;
+  return (
+    <form action={action} className="adm-roles-form">
+      <input type="hidden" name="id" value={id} />
+      <FormMessage error={state.error} />
+      <p id={`${prefix}-roles`} className="adm-roles-label">Roles</p>
+      <RolePicker initial={roles} idPrefix={prefix} />
+      <div className="adm-roles-form-actions">
+        <button type="button" className="adm-btn adm-btn-ghost" onClick={onCancel}>Cancel</button>
+        <SaveButton label="Save roles" />
+      </div>
+    </form>
+  );
+}
 
 export function AddAdminForm() {
   const [state, action] = useActionState<FormState, FormData>(addAdmin, {});
@@ -25,8 +72,15 @@ export function AddAdminForm() {
           <p className="adm-hint">At least 10 characters. Share it with them privately; they can change it here after signing in.</p>
         </div>
       </div>
+      <div className="adm-field">
+        <label id="new-roles" className="adm-required">Roles</label>
+        <div>
+          <RolePicker idPrefix="new" />
+          <p className="adm-hint">What they can change. An events user changes only Events, and so on; Admin changes everything, users included. Everyone can still look at every page.</p>
+        </div>
+      </div>
       <div className="adm-actions">
-        <SaveButton label="Add admin" />
+        <SaveButton label="Add user" />
       </div>
     </form>
   );
@@ -40,7 +94,8 @@ export function AccountForm({ name }: { name: string }) {
   // The current password is needed only to set a new one.
   const changingPassword = Boolean(next || confirm);
   return (
-    <form action={action} className="adm-form">
+    // Your own account: open to every role.
+    <form action={action} className="adm-form" {...{ [ALWAYS_ALLOWED]: "" }}>
       <FormMessage error={state.error} />
       <div className="adm-field">
         <label htmlFor="account-name" className="adm-required">Name</label>

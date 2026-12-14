@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Creates an admin account for the admin portal, or resets an existing
 // admin's password. There is no sign-up page: the first admin is made here,
-// and admins can add others from the portal's Admins page.
+// and admins can add other users, each with their roles, from the portal's
+// Users page. Accounts made here have the admin role (every section).
 //
 //   npm run admin:create -- --email you@example.com --name "Your Name"            (local database)
 //   npm run admin:create -- --email you@example.com --name "Your Name" --remote   (the live site)

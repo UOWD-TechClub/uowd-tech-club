@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { AccessGate } from "@/components/admin/AccessGate";
 import { AppSidebar } from "@/components/admin/AppSidebar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requireAdmin } from "@/lib/auth/session";
@@ -10,9 +11,10 @@ export const instant = false;
 // The portal's frame: shadcn's sidebar on the left, the page on the right.
 // Anyone without an admin session is sent to sign in; each page and each
 // action checks again on its own (lib/auth/session.ts), as this layout is not
-// re-run on every navigation.
+// re-run on every navigation. AccessGate shows the "no access" dialog on the
+// pages the user's roles don't let them change.
 export default async function PortalLayout({ children }: LayoutProps<"/admin">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const unread = await unreadCount();
   // The sidebar remembers whether it was folded (shadcn's sidebar_state cookie).
   const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false";
@@ -30,7 +32,9 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
         <header className="adm-strip">
           <SidebarTrigger className="adm-trigger" />
         </header>
-        <div className="adm-main">{children}</div>
+        <div className="adm-main">
+          <AccessGate roles={admin.roles}>{children}</AccessGate>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

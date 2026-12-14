@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { EVENTS, EVENT_TOPICS, type ClubEvent } from "@/components/events/eventData";
 import { choice, date, FormError, image, link, slug, status, text, version, type FormState } from "@/lib/admin/forms";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 
@@ -58,7 +58,7 @@ function failure(error: unknown): FormState {
 }
 
 export async function saveEvent(_previous: FormState, form: FormData): Promise<FormState> {
-  const admin = await requireAdmin();
+  const admin = await requireRole("events");
   const original = String(form.get("original") ?? "");
   let saved: ClubEvent;
   try {
@@ -88,7 +88,7 @@ export async function saveEvent(_previous: FormState, form: FormData): Promise<F
 }
 
 export async function deleteEvent(form: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("events");
   const target = String(form.get("slug") ?? "");
   const { doc, version: current } = await readStaged("events");
   const event = doc.find((item) => item.slug === target);
@@ -106,7 +106,7 @@ export async function deleteEvent(form: FormData) {
 
 /** The events page's Publish: the admin copy of the events goes on the website. */
 export async function publishEvents() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("events");
   let changed = false;
   try {
     changed = await publishStaged("events", admin.email);

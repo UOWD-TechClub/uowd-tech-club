@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "@/lib/cms/db";
+import { canEdit, parseRoles, SECTION_PATHS, type Role } from "./roles";
 
 // Admin sessions: a random token in an HttpOnly cookie, with only its SHA-256
 // stored in D1. Every admin page and every admin action checks it here, on the
@@ -12,7 +13,7 @@ export const SESSION_COOKIE = "utc_admin_session";
 const SESSION_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
-export type Admin = { id: string; email: string; name: string };
+export type Admin = { id: string; email: string; name: string; roles: Role[] };
 
 const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -63,18 +64,30 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
   const db = await getDb();
   const row = await db
     .prepare(
-      `SELECT admins.id, admins.email, admins.name FROM sessions
+      `SELECT admins.id, admins.email, admins.name, admins.roles FROM sessions
        JOIN admins ON admins.id = sessions.admin_id
        WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
     )
     .bind(await hashToken(token), Date.now())
-    .first<Admin>();
-  return row ?? null;
+    .first<Omit<Admin, "roles"> & { roles: string }>();
+  return row ? { ...row, roles: parseRoles(row.roles) } : null;
 });
 
 /** The signed-in admin. Anyone else is sent to the sign-in page. */
 export async function requireAdmin(): Promise<Admin> {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  return admin;
+}
+
+/**
+ * The signed-in user, when one of their roles may change `section`. Anyone
+ * else is sent back to that section's page, where the "no access" dialog
+ * opens again (components/admin/AccessGate.tsx). Every action that changes
+ * something starts here, so the browser cannot get round it.
+ */
+export async function requireRole(section: Role): Promise<Admin> {
+  const admin = await requireAdmin();
+  if (!canEdit(admin.roles, section)) redirect(`${SECTION_PATHS[section]}?denied=${Date.now()}`);
   return admin;
 }
