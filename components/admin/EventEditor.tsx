@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { deleteEvent, saveEvent } from "@/app/admin/(portal)/events/actions";
 import { EVENT_TOPICS, type ClubEvent } from "@/components/events/eventData";
 import type { FormState } from "@/lib/admin/forms";
@@ -21,7 +21,6 @@ export function EventEditor({ event, version, saved, builtIn }: {
   builtIn: boolean;
 }) {
   const [state, action] = useActionState<FormState, FormData>(saveEvent, {});
-  const [title, setTitle] = useState(event?.title ?? "");
 
   return (
     <div>
@@ -31,18 +30,14 @@ export function EventEditor({ event, version, saved, builtIn }: {
           <FormMessage error={state.error} saved={!state.error && saved && "Saved. The website shows the change now."} />
           <input type="hidden" name="original" value={event?.slug ?? ""} />
           <input type="hidden" name="version" value={version} />
+          {/* An event keeps its address (/events/<slug>) when renamed; a new
+              one gets it from the title. */}
+          <input type="hidden" name="slug" value={event?.slug ?? ""} />
 
           <Group title="Details">
             <div className="adm-field">
               {field("title", "Title", true)}
-              <input id="title" name="title" className="adm-input adm-input-title" required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-            <div className="adm-field">
-              {field("slug", "Slug")}
-              <div>
-                <input id="slug" name="slug" className="adm-input" defaultValue={event?.slug} placeholder={title ? title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "made-from-the-title"} />
-                <p className="adm-hint">The event&apos;s address: /events/<strong>slug</strong>. Leave empty to make it from the title.</p>
-              </div>
+              <input id="title" name="title" className="adm-input adm-input-title" required maxLength={80} defaultValue={event?.title} />
             </div>
             <div className="adm-field">
               {field("type", "Type", true)}
