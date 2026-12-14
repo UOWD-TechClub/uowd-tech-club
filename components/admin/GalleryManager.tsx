@@ -653,6 +653,7 @@ function BoardTile({ tile, align, selected, cropping, dragging, drop, movable, f
 }
 
 const DRAG_TYPE = "application/x-utc-gallery-tile";
+const PHOTO_DRAG_TYPE = "application/x-utc-folder-photo";
 
 /** The editor for one folder or photo, in a lightbox like the events page's.
  * It closes only from its ×, Save draft or Publish. */
@@ -747,6 +748,8 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
   uploading: string | null;
 }) {
   const add = useRef<HTMLInputElement>(null);
+  const [draggingPhoto, setDraggingPhoto] = useState<number | null>(null);
+  const [overPhoto, setOverPhoto] = useState<{ index: number; side: Side } | null>(null);
   const set = (patch: Partial<GalleryFolderRecord>) => onChange((current) => ({ ...current, ...patch }));
   const setPhoto = (index: number, patch: Partial<FolderPhoto>) =>
     onChange((current) => ({ ...current, photos: current.photos.map((photo, i) => (i === index ? { ...photo, ...patch } : photo)) }));
@@ -813,17 +816,57 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
       <p className="adm-note">The first four make up the folder&apos;s cover.</p>
       <div className="adm-photo-grid">
         {folder.photos.map((photo, index) => (
-          <div key={`${photo.src}-${index}`} className="adm-photo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-            <img src={photo.src} alt="" style={{ objectPosition: photo.position }} />
+          <div
+            key={`${photo.src}-${index}`}
+            className="adm-photo"
+            data-dragging={draggingPhoto === index || undefined}
+            data-drop={draggingPhoto !== null && draggingPhoto !== index && overPhoto?.index === index ? overPhoto.side : undefined}
+            onDragOver={(event) => {
+              if (draggingPhoto === null || !event.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              const box = event.currentTarget.getBoundingClientRect();
+              const side: Side = event.clientX < box.left + box.width / 2 ? "before" : "after";
+              if (overPhoto?.index !== index || overPhoto.side !== side) setOverPhoto({ index, side });
+            }}
+            onDrop={(event) => {
+              if (draggingPhoto === null || !event.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
+              event.preventDefault();
+              if (overPhoto) {
+                const from = draggingPhoto;
+                const to = overPhoto;
+                onChange((current) => ({ ...current, photos: reorder(current.photos.map((item, i) => [i, item] as const), ([i]) => String(i), String(from), String(to.index), to.side).map(([, item]) => item) }));
+              }
+              setDraggingPhoto(null);
+              setOverPhoto(null);
+            }}
+          >
+            {/* The photo is the handle: drag it to change its place. */}
+            <span
+              className="adm-photo-pic"
+              draggable
+              title="Drag to move"
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData(PHOTO_DRAG_TYPE, String(index));
+                const card = event.currentTarget.parentElement;
+                if (card) event.dataTransfer.setDragImage(card, 24, 24);
+                setDraggingPhoto(index);
+              }}
+              onDragEnd={() => {
+                setDraggingPhoto(null);
+                setOverPhoto(null);
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
+              <img src={photo.src} alt="" draggable={false} style={{ objectPosition: photo.position }} />
+            </span>
+            {folder.photos.length > 1 && (
+              <button type="button" className="adm-photo-remove" aria-label={`Remove ${photo.file}`} title="Remove photo" onClick={() => onChange((current) => ({ ...current, photos: current.photos.filter((_, i) => i !== index) }))}>
+                ×
+              </button>
+            )}
             <input className="adm-input" aria-label="File name" value={photo.file} onChange={(e) => setPhoto(index, { file: e.target.value })} />
-            <input className="adm-input" aria-label="Description" placeholder="Description *" value={photo.alt} onChange={(e) => setPhoto(index, { alt: e.target.value })} />
-            <input className="adm-input" aria-label="Focus point" placeholder="Focus: center" value={photo.position ?? ""} onChange={(e) => setPhoto(index, { position: e.target.value || undefined })} />
-            <div className="adm-list-tools">
-              <button type="button" className="adm-icon-btn" aria-label="Move earlier" disabled={index === 0} onClick={() => onChange((current) => ({ ...current, photos: move(current.photos, index, -1) }))}>←</button>
-              <button type="button" className="adm-icon-btn" aria-label="Move later" disabled={index === folder.photos.length - 1} onClick={() => onChange((current) => ({ ...current, photos: move(current.photos, index, 1) }))}>→</button>
-              <button type="button" className="adm-icon-btn" aria-label="Remove photo" disabled={folder.photos.length === 1} onClick={() => onChange((current) => ({ ...current, photos: current.photos.filter((_, i) => i !== index) }))}>×</button>
-            </div>
           </div>
         ))}
       </div>

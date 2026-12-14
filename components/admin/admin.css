@@ -1352,6 +1352,7 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-photo {
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 6px;
@@ -1359,10 +1360,67 @@ html[data-theme="dark"] .adm {
   background: var(--adm-panel);
 }
 
+.adm-photo-pic {
+  display: block;
+  cursor: grab;
+}
+
+.adm-photo-pic:active {
+  cursor: grabbing;
+}
+
 .adm-photo img {
+  display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
+}
+
+.adm-photo[data-dragging] {
+  opacity: 0.4;
+}
+
+/* Where a dragged photo will land: a bar in the gap before or after. */
+.adm-photo[data-drop]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--adm-cobalt);
+  content: "";
+}
+
+.adm-photo[data-drop="before"]::before {
+  left: -8px;
+}
+
+.adm-photo[data-drop="after"]::before {
+  right: -8px;
+}
+
+/* Remove, on the photo's top-right corner. */
+.adm-photo-remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  color: var(--adm-cobalt);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-photo-remove:hover {
+  border-color: var(--adm-red);
+  color: var(--adm-red);
 }
 
 .adm-photo .adm-input {

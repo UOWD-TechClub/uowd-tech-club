@@ -49,14 +49,15 @@ function size(value: unknown, label: string): number {
   return Math.round(n);
 }
 
-function photoOf(raw: Loose, where: string) {
+/** `fallbackAlt` describes a photo that has no description of its own. */
+function photoOf(raw: Loose, where: string, fallbackAlt?: string) {
   const file = str(raw.file, `A photo's file name in ${where}`, { max: 60 });
   const label = `${file} in ${where}`;
   const position = positionOf(raw.position, `${label} focus point`);
   return {
     file,
     src: imageOf(raw.src, label),
-    alt: str(raw.alt, `${label} description`, { max: 300 }),
+    alt: str(raw.alt, `${label} description`, { max: 300, required: !fallbackAlt }) || fallbackAlt!,
     width: size(raw.width, label),
     height: size(raw.height, label),
     ...(position ? { position } : {}),
@@ -69,7 +70,7 @@ function folderOf(raw: Loose): GalleryFolderRecord {
   if (!id) throw new FormError(`${title} needs a slug.`);
   const category = raw.category as GalleryCategory;
   if (!CATEGORIES.includes(category)) throw new FormError(`Choose where ${title} is listed.`);
-  const photos = Array.isArray(raw.photos) ? raw.photos.map((photo) => photoOf(photo as Loose, title)) : [];
+  const photos = Array.isArray(raw.photos) ? raw.photos.map((photo) => photoOf(photo as Loose, title, `A photo from ${title}`)) : [];
   if (!photos.length) throw new FormError(`${title} has no photos.`);
   const endDate = dateOf(raw.endDate, `${title}'s end date`, false);
   const place = str(raw.place, `${title}'s place`, { required: false, max: 80 });
