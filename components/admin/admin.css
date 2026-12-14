@@ -2676,7 +2676,7 @@ a.adm-inbox-row:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(10px, 2.4dvh, 26px);
+  gap: clamp(16px, 3.2dvh, 32px);
   min-height: 0;
 }
 
@@ -2699,7 +2699,7 @@ a.adm-inbox-row:focus-visible {
 
 .adm-tm-control {
   display: grid;
-  gap: clamp(4px, 0.8dvh, 8px);
+  gap: clamp(8px, 1.2dvh, 12px);
   min-width: 0;
 }
 
@@ -2904,7 +2904,7 @@ a.adm-inbox-row:focus-visible {
 /* Short windows: the form's spacing and the drop box come in so it still fits. */
 @media (max-height: 700px) and (min-width: 761px) {
   .adm-tm-fields {
-    gap: 6px;
+    gap: 20px;
   }
 
   .adm-tm-field {
