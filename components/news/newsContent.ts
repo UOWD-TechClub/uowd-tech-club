@@ -61,6 +61,9 @@ export const BOARD = {
   ],
 };
 
+/** The Trending tile lists at most this many headlines. */
+export const TRENDING_SLOTS = 3;
+
 export const TRENDING = [
   { title: "Two awards in one year: Best Event and Student Engagement", href: "/about#club-history" },
   { title: "The Odoo Series: five workshops to one competition", href: "/about#club-history" },

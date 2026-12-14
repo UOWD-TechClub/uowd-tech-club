@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { storyHref } from "@/components/news/newsContent";
+import { storyHref, TRENDING_SLOTS } from "@/components/news/newsContent";
 import { date, FormError, image, link, position, slug, status, text, version, type FormState } from "@/lib/admin/forms";
 import { markupToSections, readTimeFor } from "@/lib/admin/storyMarkup";
 import { requireAdmin } from "@/lib/auth/session";
@@ -143,7 +143,7 @@ export async function saveHighlights(_previous: FormState, form: FormData): Prom
         title: text(form, "boardTitle", { required: true, label: "Board tile heading", max: 60 }),
         href: link(form, "boardHref", { required: true, label: "Board tile link" }),
       },
-      trending: [0, 1, 2, 3, 4]
+      trending: Array.from({ length: TRENDING_SLOTS }, (_, i) => i)
         .map((i) => ({
           title: text(form, `trending${i}Title`, { label: `Trending ${i + 1}`, max: 140 }),
           href: link(form, `trending${i}Href`, { label: `Trending ${i + 1} link` }),

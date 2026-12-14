@@ -7,6 +7,7 @@ import type { NewsDoc } from "@/lib/cms/types";
 import {
   BOARD,
   formatNewsDate,
+  TRENDING_SLOTS,
 } from "./newsContent";
 
 // The News page's opening screen: a heading, a bento grid of stories around
@@ -106,7 +107,7 @@ export function NewsHero({ news }: { news: Omit<NewsDoc, "stories"> }) {
             Trending <span aria-hidden="true">&gt;_</span>
           </h2>
           <ol>
-            {TRENDING.map((story, index) => (
+            {TRENDING.slice(0, TRENDING_SLOTS).map((story, index) => (
               <li key={story.title}>
                 <Link href={story.href}>
                   <span className="utc-news-rank" aria-hidden="true">

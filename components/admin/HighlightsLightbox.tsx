@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import { Link2 } from "lucide-react";
 import { saveHighlights } from "@/app/admin/(portal)/news/actions";
 import { EventArrow } from "@/components/events/EventCard";
-import { BOARD, type NewsPhoto } from "@/components/news/newsContent";
+import { BOARD, TRENDING_SLOTS, type NewsPhoto } from "@/components/news/newsContent";
 import type { FormState } from "@/lib/admin/forms";
 import type { NewsDoc } from "@/lib/cms/types";
 import { FormMessage, SaveButton } from "./FormBits";
 import { uploadImage } from "./uploadImage";
 import "@/components/news/News.css";
-
-const TRENDING_SLOTS = 5;
 
 /** Headlines stay on one line of text: Enter does not add a line break. */
 const noBreaks = (e: KeyboardEvent) => {
