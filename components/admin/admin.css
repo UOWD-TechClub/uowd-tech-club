@@ -2421,6 +2421,7 @@ a.adm-inbox-row:focus-visible {
 /* The search takes all the room up to the save status. */
 .adm-teams-search {
   flex: 1 1 280px;
+  width: auto;
   min-width: 0;
 }
 

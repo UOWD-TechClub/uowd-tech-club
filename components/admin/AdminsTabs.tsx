@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Search } from "lucide-react";
 import { removeAdmin } from "@/app/admin/(portal)/admins/actions";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { AddAdminForm, RolesForm } from "./AdminForms";
@@ -112,11 +113,8 @@ export function AdminsTabs({
         <div className="adm-admins-tools">
           <label className="adm-admins-search">
             <span className="adm-sr">Search names, emails and roles</span>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m15.5 15.5 5 5" />
-            </svg>
-            <input className="adm-input" data-viewing type="search" placeholder="Search names, emails and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Search aria-hidden="true" className="adm-search-icon" />
+            <input className="adm-input adm-search-input" data-viewing type="search" placeholder="Search names, emails and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         </div>
         <table className="adm-table adm-admins-table">

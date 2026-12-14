@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type ReactNode, useActionState, useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { saveTeams } from "@/app/admin/(portal)/teams/actions";
 import { TEAM_BOARDS, type TeamBoardKey } from "@/components/teams/teamRoster";
 import type { FormState } from "@/lib/admin/forms";
@@ -222,7 +223,10 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
             ))}
             <option value="executives">Executives ({executiveCount(doc)})</option>
           </select>
-          <input className="adm-input adm-teams-search" data-viewing type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="adm-search adm-teams-search">
+            <Search aria-hidden="true" className="adm-search-icon" />
+            <input className="adm-input adm-search-input" data-viewing type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
         </div>
       </div>
       <FormMessage error={state.error} />
