@@ -20,6 +20,14 @@ import { FormError, slugify } from "./forms";
 
 const PHOTO = /^\[photo:\s*(\S+)\s*(?:\|\s*(.*?))?\s*\]$/;
 
+/** What a body line places: the cover ("[photo]"), another photo, or nothing. */
+export function readPhotoLine(line: string): { cover: true } | { cover: false; src: string; alt: string } | null {
+  const trimmed = line.trim();
+  if (trimmed === "[photo]") return { cover: true };
+  const match = trimmed.match(PHOTO);
+  return match ? { cover: false, src: match[1], alt: (match[2] ?? "").trim() } : null;
+}
+
 /** A photo added in the story, as its line in the body. */
 export function photoMarkup(src: string, alt: string): string {
   return `[photo: ${src} | ${alt.replace(/[\]\r\n]+/g, " ").trim()}]`;

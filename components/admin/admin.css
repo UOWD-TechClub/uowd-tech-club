@@ -870,26 +870,101 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
-/* Photo in story (StoryLightbox.tsx): a description, then the drop area. */
-.adm-story-photo {
+/* The story's body (StoryBodyEditor.tsx): one box of text and photos. Its
+   text pieces are borderless and grow with what is typed, so the box reads
+   as one field. */
+.adm-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+}
+
+.adm-body:focus-within {
+  outline: 2px solid var(--adm-cobalt);
+  outline-offset: -1px;
+}
+
+.adm-body[data-over] {
+  background: var(--adm-wash);
+  outline: 2px dashed var(--adm-cobalt);
+  outline-offset: -4px;
+}
+
+.adm .adm-body-text {
+  display: block;
+  width: 100%;
+  min-height: 3.2em;
+  padding: 9px 14px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--adm-ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  field-sizing: content;
+}
+
+.adm-body-photo {
+  position: relative;
+  margin: 6px 14px;
+  aspect-ratio: 629 / 284;
+  overflow: hidden;
+  background: var(--adm-wash);
+}
+
+.adm-body-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adm-body-photo-busy {
   display: grid;
-  gap: 10px;
+  place-items: center;
+  color: var(--adm-cobalt);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.adm-dropzone.adm-story-photo-drop {
-  min-height: 90px;
+.adm-body-photo-note {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  background: var(--adm-panel);
+  color: var(--adm-cobalt);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.adm-story-photo-added {
+.adm-body-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: auto;
+  padding: 10px 14px;
+  border-top: 1px solid var(--adm-line);
 }
 
-.adm-story-photo-added img {
-  width: 96px;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
+.adm-btn.adm-body-add {
+  min-height: 34px;
+  padding-inline: 14px;
+  font-size: 12px;
+}
+
+.adm-body-error {
+  color: var(--adm-red);
+  font-size: 13px;
 }
 
 .adm-dropzone[data-over] {
