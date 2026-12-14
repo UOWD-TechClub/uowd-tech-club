@@ -207,7 +207,7 @@ html[data-theme="dark"] [data-slot="sheet-overlay"] {
   border-top: 1px solid var(--sidebar-border);
 }
 
-/* Settings and the theme switch sit above the rule, with none of their own. */
+/* Settings, the theme switch and View site sit above the rule, with none of their own. */
 .adm-side-foot-top {
   border-top: 0;
 }

@@ -120,7 +120,7 @@ export function AppSidebar({ unread }: { unread: number }) {
         </SidebarGroup>
       </SidebarContent>
 
-      {/* Settings and the theme switch, then a rule, then View site and Sign out. */}
+      {/* Settings, the theme switch and View site, then a rule, then Sign out. */}
       <SidebarFooter className="adm-side-foot adm-side-foot-top">
         <SidebarMenu>
           <SidebarMenuItem>
@@ -152,10 +152,6 @@ export function AppSidebar({ unread }: { unread: number }) {
               <span className="adm-side-theme-dark">Light mode</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarFooter className="adm-side-foot">
-        <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
@@ -168,6 +164,10 @@ export function AppSidebar({ unread }: { unread: number }) {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarFooter className="adm-side-foot">
+        <SidebarMenu>
           <SidebarMenuItem>
             <form action={signOut}>
               <SidebarMenuButton
