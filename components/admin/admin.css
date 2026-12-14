@@ -3219,6 +3219,11 @@ html[data-theme="dark"] .adm-lb::backdrop {
   gap: 28px;
 }
 
+/* Not in the All view: set further off the board's rows. */
+.adm-section.adm-gb-outside {
+  margin-top: 72px;
+}
+
 .adm-gb-row {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);

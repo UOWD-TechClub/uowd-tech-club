@@ -435,7 +435,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
               <p className="adm-empty">{needle ? `Nothing in the All view matches “${query.trim()}”.` : "Nothing in the All view yet."}</p>
             )}
 
-            <div className="adm-section">
+            <div className="adm-section adm-gb-outside">
               <h3 className="adm-section-title">Not in the All view</h3>
               {outside.length ? (
                 <ul className="adm-gb-grid">
