@@ -6,7 +6,7 @@ import { date, FormError, image, link, position, slug, status, text, version, ty
 import { markupToSections, readTimeFor } from "@/lib/admin/storyMarkup";
 import { requireAdmin } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
-import { ContentConflictError, readForAdmin, writeContent } from "@/lib/cms/content";
+import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 import type { NewsDoc, StoryRecord } from "@/lib/cms/types";
 
 function failure(error: unknown): FormState {
@@ -51,7 +51,9 @@ export async function saveStory(_previous: FormState, form: FormData): Promise<F
   let saved: StoryRecord;
   try {
     const story = readStory(form);
-    const { doc } = await readForAdmin("news");
+    // Done and Save draft save into the admin copy; the page's Publish puts
+    // it on the website.
+    const { doc } = await readStaged("news");
     if (doc.stories.some((other) => other.slug === story.slug && other.slug !== original)) {
       throw new FormError(`Another story already uses the link /news/${story.slug}. Change the slug.`);
     }
@@ -80,22 +82,24 @@ export async function saveStory(_previous: FormState, form: FormData): Promise<F
       // The featured tile linked to this story's old address.
       next.featured = { ...doc.featured, href: storyHref(story.slug) };
     }
-    await writeContent("news", next, version(form), admin.email);
+    await writeStaged("news", next, version(form), admin.email);
     await logActivity(admin.name, original ? (story.status === "draft" ? "saved draft" : "updated") : "wrote", `story “${story.title}”`);
     saved = story;
   } catch (error) {
     return failure(error);
   }
-  redirect(`/admin/news?edit=${saved.slug}&saved=1`);
+  // The lightbox closes, and the list says it was saved.
+  redirect(`/admin/news?saved=${encodeURIComponent(saved.slug)}`);
 }
 
 export async function deleteStory(form: FormData) {
   const admin = await requireAdmin();
-  const target = String(form.get("slug") ?? "");
-  const { doc, version: current } = await readForAdmin("news");
+  // The story's address before any edit in the open editor.
+  const target = String(form.get("original") ?? "");
+  const { doc, version: current } = await readStaged("news");
   const story = doc.stories.find((item) => item.slug === target);
   if (story) {
-    await writeContent("news", { ...doc, stories: doc.stories.filter((item) => item.slug !== target) }, current, admin.email);
+    await writeStaged("news", { ...doc, stories: doc.stories.filter((item) => item.slug !== target) }, current, admin.email);
     await logActivity(admin.name, "deleted", `story “${story.title}”`);
   }
   redirect("/admin/news?deleted=1");
@@ -105,7 +109,7 @@ export async function deleteStory(form: FormData) {
 export async function saveHighlights(_previous: FormState, form: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   try {
-    const { doc } = await readForAdmin("news");
+    const { doc } = await readStaged("news");
     const recapPhoto = readPhoto(form, "recapPhoto", "Recap photo");
     const next: NewsDoc = {
       ...doc,
@@ -146,10 +150,24 @@ export async function saveHighlights(_previous: FormState, form: FormData): Prom
           return item;
         }),
     };
-    await writeContent("news", next, version(form), admin.email);
+    await writeStaged("news", next, version(form), admin.email);
     await logActivity(admin.name, "updated", "the News page highlights");
   } catch (error) {
     return failure(error);
   }
   redirect("/admin/news?view=highlights&saved=1");
+}
+
+/** The news page's Publish: the admin copy of the news goes on the website. */
+export async function publishNews() {
+  const admin = await requireAdmin();
+  let changed = false;
+  try {
+    changed = await publishStaged("news", admin.email);
+  } catch (error) {
+    if (!(error instanceof ContentConflictError)) throw error;
+    redirect("/admin/news?conflict=1");
+  }
+  if (changed) await logActivity(admin.name, "published", "the news");
+  redirect(changed ? "/admin/news?published=1" : "/admin/news");
 }

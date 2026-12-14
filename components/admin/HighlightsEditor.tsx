@@ -26,7 +26,7 @@ export function HighlightsEditor({ news, version, saved }: { news: NewsDoc; vers
   const link = "A page on this site, like /events, or a full https:// address.";
   return (
     <form action={action} className="adm-form" style={{ maxWidth: 880 }}>
-      <FormMessage error={state.error} saved={!state.error && saved && "Saved. The News page shows the change now."} />
+      <FormMessage error={state.error} saved={!state.error && saved && "Saved. Press Publish to put it on the website."} />
       <input type="hidden" name="version" value={version} />
 
       <h2 className="adm-section-title">Featured story <span className="adm-note" style={{ textTransform: "none", letterSpacing: 0, fontFamily: "var(--font-body)", fontWeight: 400 }}>Tip: turn on “Feature on News page” in a story to fill this in from it.</span></h2>

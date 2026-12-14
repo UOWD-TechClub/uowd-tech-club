@@ -2633,6 +2633,23 @@ html[data-theme="dark"] .adm {
   font-size: 13px;
 }
 
+/* The bar above the news table already draws the rule. */
+.adm-events-bar + .adm-news-table {
+  border-top: 0;
+}
+
+/* Edit story, at the end of each row of the news table: opens the lightbox. */
+.adm-news-table .adm-news-edit {
+  width: 1%;
+  text-align: right;
+}
+
+.adm-news-edit .adm-btn {
+  min-height: 38px;
+  padding-inline: 16px;
+  font-size: 13px;
+}
+
 .adm-status[data-status="past"]::before {
   background: var(--adm-muted);
 }
