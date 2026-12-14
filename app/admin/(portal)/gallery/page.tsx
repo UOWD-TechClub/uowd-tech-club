@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminTitle } from "@/components/admin/Brand";
 import { GalleryManager } from "@/components/admin/GalleryManager";
 import { requireAdmin } from "@/lib/auth/session";
-import { readForAdmin } from "@/lib/cms/content";
+import { readStaged } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Gallery" };
 
@@ -11,10 +11,11 @@ export const instant = false;
 
 export default async function AdminGalleryPage() {
   await requireAdmin();
-  const { doc, version } = await readForAdmin("gallery");
+  // The admin copy: what Done saved, live or not yet.
+  const { doc, version, pending } = await readStaged("gallery");
   return (
     <>
-      <GalleryManager title={<AdminTitle>Gallery</AdminTitle>} initial={doc} version={version} />
+      <GalleryManager title={<AdminTitle>Gallery</AdminTitle>} initial={doc} version={version} unpublished={pending} />
     </>
   );
 }

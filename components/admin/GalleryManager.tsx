@@ -2,9 +2,8 @@
 
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Crop, GripHorizontal, Pencil, Repeat2, Search, Trash2 } from "lucide-react";
-import { saveGallery } from "@/app/admin/(portal)/gallery/actions";
+import { saveGallery, type GallerySaveState } from "@/app/admin/(portal)/gallery/actions";
 import { GALLERY_TILE_SHARES, type GalleryPhoto } from "@/components/gallery/galleryContent";
-import type { FormState } from "@/lib/admin/forms";
 import type { GalleryCategory, GalleryDoc, GalleryFolderRecord, GallerySingleRecord, GalleryTileSize } from "@/lib/cms/types";
 import { FormMessage } from "./FormBits";
 import { uploadImage } from "./uploadImage";
@@ -94,11 +93,17 @@ function focusOf(position?: string): [number, number] {
 
 const clamp = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
 
-/** `title` is the page heading: the manager puts its save status and buttons beside it. */
-export function GalleryManager({ title, initial, version: initialVersion }: { title: ReactNode; initial: GalleryDoc; version: number }) {
+/**
+ * `title` is the page heading: the manager puts its save status and Publish
+ * beside it. `initial` is the gallery's admin copy, and `unpublished` says it
+ * differs from what the website shows.
+ */
+export function GalleryManager({ title, initial, version: initialVersion, unpublished: initialUnpublished }: { title: ReactNode; initial: GalleryDoc; version: number; unpublished: boolean }) {
   const [doc, setDoc] = useState(initial);
   const [version, setVersion] = useState(initialVersion);
+  // Changes on the board not yet saved, and saved ones not yet on the website.
   const [dirty, setDirty] = useState(false);
+  const [unpublished, setUnpublished] = useState(initialUnpublished);
   const [view, setView] = useState<View>("layout");
   const [query, setQuery] = useState("");
   // The tile with the tool bar over it, the one open in the editor, and the
@@ -108,19 +113,29 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const [cropping, setCropping] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const closeOnPublish = useRef(false);
+  const closeOnSave = useRef(false);
   const saveForm = useRef<HTMLFormElement>(null);
-  const [state, action, pending] = useActionState<FormState & { saved?: number }, FormData>(async (previous, form) => {
+  const intentInput = useRef<HTMLInputElement>(null);
+  // Which button sent the save form, for its "…ing" label.
+  const [submitting, setSubmitting] = useState<"save" | "publish">("save");
+  const [state, action, pending] = useActionState<GallerySaveState, FormData>(async (previous, form) => {
     const result = await saveGallery(previous, form);
     // The next save must name the version this one made.
     if (result.saved) {
       setVersion(result.saved);
-      if (closeOnPublish.current) setEditing(null);
       setDirty(false);
+      setUnpublished(Boolean(result.unpublished));
+      if (closeOnSave.current && !result.error) setEditing(null);
     }
-    closeOnPublish.current = false;
+    closeOnSave.current = false;
     return result;
   }, {});
+  /** Done saves the board into the admin copy; Publish also puts it on the website. */
+  const submit = (intent: "save" | "publish") => {
+    if (intentInput.current) intentInput.current.value = intent;
+    setSubmitting(intent);
+    saveForm.current?.requestSubmit();
+  };
   const uploader = useUploader();
   const addFolder = useRef<HTMLInputElement>(null);
   const addPhotos = useRef<HTMLInputElement>(null);
@@ -342,15 +357,16 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   return (
     <>
       {/* The heading, with the save status and Publish on its right. Publish
-          submits the save form in the row below (form="adm-gallery-save"). */}
+          submits the save form in the row below, saving the board first if it
+          has unsaved changes, and puts the admin copy on the website. */}
       <div className="adm-head">
         {title}
         <div className="adm-head-end">
-          <span className="adm-status-text" data-dirty={dirty || undefined}>
-            {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
+          <span className="adm-status-text" data-dirty={dirty || unpublished || undefined}>
+            {dirty ? "● Unsaved changes" : unpublished ? "● Unpublished changes" : state.published ? "✓ Published" : "Up to date"}
           </span>
-          <button type="submit" form="adm-gallery-save" className="adm-btn" disabled={pending || !dirty}>
-            {pending ? "Publishing…" : "Publish"}
+          <button type="button" className="adm-btn" onClick={() => submit("publish")} disabled={pending || (!dirty && !unpublished)}>
+            {pending && submitting === "publish" ? "Publishing…" : "Publish"}
           </button>
         </div>
       </div>
@@ -389,6 +405,8 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           <div className="adm-head-end">
             <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
             <input type="hidden" name="version" value={version} />
+            <input type="hidden" name="changed" value={dirty ? "1" : "0"} />
+            <input ref={intentInput} type="hidden" name="intent" defaultValue="save" />
             <button type="button" className="adm-btn" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
               + Folder
             </button>
@@ -488,15 +506,17 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
             const item = folder ? { id: folder.id, kind: "folder" as const, title: folder.title } : { id: single!.id, kind: "photo" as const, title: single!.photo.event };
             confirmRemove(item);
           }}
-          // Publish puts the whole gallery live, as the page's Publish does,
-          // and closes the editor once it is saved. Save draft closes it and
-          // keeps the changes on the board, unpublished.
-          onPublish={() => {
+          // Done saves the whole board into the admin copy, as the events
+          // editor's Done does, and closes the editor once it is saved; the
+          // page's Publish puts it on the website. Save draft closes it and
+          // keeps the changes on the board, unsaved.
+          onDone={() => {
             if (!dirty) return setEditing(null);
-            closeOnPublish.current = true;
-            saveForm.current?.requestSubmit();
+            closeOnSave.current = true;
+            submit("save");
           }}
           pending={pending}
+          saving={pending && submitting === "save"}
           error={state.error}
         >
           {folder ? (
@@ -760,14 +780,17 @@ const DRAG_TYPE = "application/x-utc-gallery-tile";
 const PHOTO_DRAG_TYPE = "application/x-utc-folder-photo";
 
 /** The editor for one folder or photo, in a lightbox like the events page's.
- * It closes only from its ×, Save draft or Publish. */
-function EditDialog({ heading, onClose, deleteLabel, onDelete, onPublish, pending, error, children }: {
+ * It closes only from its ×, Save draft or Done. */
+function EditDialog({ heading, onClose, deleteLabel, onDelete, onDone, pending, saving, error, children }: {
   heading: string;
   onClose: () => void;
   deleteLabel: string;
   onDelete: () => void;
-  onPublish: () => void;
+  onDone: () => void;
+  /** Any save is under way. */
   pending: boolean;
+  /** This editor's Done is the save under way. */
+  saving: boolean;
   error?: string;
   children: ReactNode;
 }) {
@@ -809,8 +832,8 @@ function EditDialog({ heading, onClose, deleteLabel, onDelete, onPublish, pendin
             <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={pending}>
               Save draft
             </button>
-            <button type="button" className="adm-btn" onClick={onPublish} disabled={pending}>
-              {pending ? "Publishing…" : "Publish"}
+            <button type="button" className="adm-btn" onClick={onDone} disabled={pending}>
+              {saving ? "Saving…" : "Done"}
             </button>
           </div>
         </footer>

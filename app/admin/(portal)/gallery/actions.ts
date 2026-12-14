@@ -3,7 +3,7 @@
 import { FormError, slugify, type FormState } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
-import { ContentConflictError, writeContent } from "@/lib/cms/content";
+import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 import type { GalleryCategory, GalleryDoc, GalleryFolderRecord, GallerySingleRecord, GalleryTileSize } from "@/lib/cms/types";
 
 // The gallery is edited as a whole in the browser and saved in one go, so
@@ -132,16 +132,39 @@ function galleryOf(json: string): GalleryDoc {
   return { folders, singles, all };
 }
 
-export async function saveGallery(_previous: FormState, form: FormData): Promise<FormState & { saved?: number }> {
+export type GallerySaveState = FormState & {
+  /** The admin copy's version after this save, which the next one must name. */
+  saved?: number;
+  /** The admin copy differs from what the website shows. */
+  unpublished?: boolean;
+  published?: boolean;
+};
+
+/**
+ * Done (intent "save") saves the board into the gallery's admin copy; the
+ * website does not change. The page's Publish (intent "publish") saves the
+ * board too if it has unsaved changes, then puts the admin copy on the website.
+ */
+export async function saveGallery(_previous: GallerySaveState, form: FormData): Promise<GallerySaveState> {
   const admin = await requireAdmin();
+  const publish = form.get("intent") === "publish";
+  // The version the board saved, so a publish that fails after the save still
+  // hands the editor the version its next save must name.
+  let saved: number | undefined;
   try {
-    const doc = galleryOf(String(form.get("gallery") ?? ""));
-    const version = await writeContent("gallery", doc, Number(form.get("version")) || 0, admin.email);
-    await logActivity(admin.name, "updated", "the gallery");
-    return { saved: version };
+    if (form.get("changed") === "1") {
+      const doc = galleryOf(String(form.get("gallery") ?? ""));
+      saved = await writeStaged("gallery", doc, Number(form.get("version")) || 0, admin.email);
+      await logActivity(admin.name, "updated", "the gallery");
+    }
+    if (publish && (await publishStaged("gallery", admin.email))) {
+      await logActivity(admin.name, "published", "the gallery");
+    }
+    const after = await readStaged("gallery");
+    return { saved: after.version, unpublished: after.pending, published: publish };
   } catch (error) {
-    if (error instanceof FormError || error instanceof ContentConflictError) return { error: error.message };
-    throw error;
+    if (!(error instanceof FormError || error instanceof ContentConflictError)) throw error;
+    const message = saved && publish ? "Saved, but someone else changed the live gallery. Reload, then publish again." : error.message;
+    return saved ? { error: message, saved, unpublished: true } : { error: message };
   }
 }
-
