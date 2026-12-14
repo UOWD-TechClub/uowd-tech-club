@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { Crop, GripHorizontal, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { saveGallery } from "@/app/admin/(portal)/gallery/actions";
-import type { GalleryPhoto } from "@/components/gallery/galleryContent";
+import { GALLERY_TILE_SHARES, type GalleryPhoto } from "@/components/gallery/galleryContent";
 import type { FormState } from "@/lib/admin/forms";
 import type { GalleryCategory, GalleryDoc, GalleryFolderRecord, GallerySingleRecord, GalleryTileSize } from "@/lib/cms/types";
 import { FormMessage } from "./FormBits";
@@ -48,10 +49,47 @@ function useUploader() {
   return { upload, progress, error };
 }
 
-function Thumb({ src, position }: { src?: string; position?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of any upload
-  return src ? <img className="adm-thumb adm-thumb-sm" src={src} alt="" style={{ objectPosition: position }} /> : <span className="adm-thumb adm-thumb-sm" />;
+/** One card on the board: a photo, or a folder shown as a stack. */
+type Tile = {
+  id: string;
+  kind: "folder" | "photo";
+  title: string;
+  src?: string;
+  position?: string;
+  width?: number;
+  height?: number;
+  /** A folder's photo count. */
+  count?: number;
+  /** Its part of the row's width, as on the Gallery page. */
+  share: number;
+};
+
+type Side = "before" | "after";
+
+/** Moves `from` to just before or after `to`. */
+function reorder<T>(list: T[], idOf: (item: T) => string, from: string, to: string, side: Side): T[] {
+  const moving = list.find((item) => idOf(item) === from);
+  if (!moving || from === to) return list;
+  const rest = list.filter((item) => idOf(item) !== from);
+  const at = rest.findIndex((item) => idOf(item) === to);
+  if (at < 0) return list;
+  rest.splice(side === "after" ? at + 1 : at, 0, moving);
+  return rest;
 }
+
+const KEYWORDS: Record<string, number> = { left: 0, top: 0, center: 50, right: 100, bottom: 100 };
+
+/** A focus point ("center 40%", "left top", "30% 70%") as x and y percentages. */
+function focusOf(position?: string): [number, number] {
+  const parts = (position ?? "").trim().split(/\s+/).filter(Boolean);
+  const value = (part: string) => (part.endsWith("%") ? Number.parseFloat(part) : KEYWORDS[part] ?? 50);
+  if (!parts.length) return [50, 50];
+  if (parts.length === 1) return parts[0] === "top" || parts[0] === "bottom" ? [50, value(parts[0])] : [value(parts[0]), 50];
+  const [a, b] = parts;
+  return a === "top" || a === "bottom" || b === "left" || b === "right" ? [value(b), value(a)] : [value(a), value(b)];
+}
+
+const clamp = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
 
 /** `title` is the page heading: the manager puts its save status and buttons beside it. */
 export function GalleryManager({ title, initial, version: initialVersion }: { title: ReactNode; initial: GalleryDoc; version: number }) {
@@ -59,7 +97,13 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const [version, setVersion] = useState(initialVersion);
   const [dirty, setDirty] = useState(false);
   const [view, setView] = useState<View>("layout");
+  // The tile with the tool bar over it, the one open in the editor, and the
+  // one whose focus point is being set.
   const [selected, setSelected] = useState<Selection>(null);
+  const [editing, setEditing] = useState<Selection>(null);
+  const [cropping, setCropping] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<{ id: string; side: Side } | null>(null);
   const [state, action, pending] = useActionState<FormState & { saved?: number }, FormData>(async (previous, form) => {
     const result = await saveGallery(previous, form);
     // The next save must name the version this one made.
@@ -72,6 +116,8 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const uploader = useUploader();
   const addFolder = useRef<HTMLInputElement>(null);
   const addPhotos = useRef<HTMLInputElement>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replacing = useRef<Selection>(null);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {
@@ -81,26 +127,57 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const select = (next: Selection) => {
+    setSelected(next);
+    if (next?.id !== cropping) setCropping(null);
+  };
+
+  // A click away from the tiles, or Esc, puts the tool bar away.
+  useEffect(() => {
+    if (!selected || editing) return;
+    const away = (event: PointerEvent) => {
+      if (!(event.target as Element).closest?.(".adm-gb-tile")) select(null);
+    };
+    const escape = (event: KeyboardEvent) => event.key === "Escape" && select(null);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  });
+
   const update = (next: (doc: GalleryDoc) => GalleryDoc) => {
     setDoc(next);
     setDirty(true);
   };
 
-  const items = useMemo(() => {
-    const map = new Map<string, { title: string; kind: "folder" | "photo"; src?: string; position?: string }>();
-    for (const folder of doc.folders) map.set(folder.id, { title: folder.title, kind: "folder", src: folder.photos[0]?.src, position: folder.photos[0]?.position });
-    for (const single of doc.singles) map.set(single.id, { title: single.photo.event, kind: "photo", src: single.photo.src, position: single.photo.position });
+  const tiles = useMemo(() => {
+    const map = new Map<string, Omit<Tile, "share">>();
+    for (const folder of doc.folders) {
+      const [cover] = folder.photos;
+      map.set(folder.id, { id: folder.id, kind: "folder", title: folder.title, src: cover?.src, position: cover?.position, width: cover?.width, height: cover?.height, count: folder.photos.length });
+    }
+    for (const single of doc.singles) {
+      const { photo } = single;
+      map.set(single.id, { id: single.id, kind: "photo", title: photo.event, src: photo.src, position: photo.position, width: photo.width, height: photo.height });
+    }
     return map;
   }, [doc]);
 
   const inAll = new Set(doc.all.map((tile) => tile.id));
-  const folder = selected?.kind === "folder" ? doc.folders.find((item) => item.id === selected.id) : undefined;
-  const single = selected?.kind === "photo" ? doc.singles.find((item) => item.id === selected.id) : undefined;
+  const folder = editing?.kind === "folder" ? doc.folders.find((item) => item.id === editing.id) : undefined;
+  const single = editing?.kind === "photo" ? doc.singles.find((item) => item.id === editing.id) : undefined;
 
   const setFolder = (id: string, change: (folder: GalleryFolderRecord) => GalleryFolderRecord) =>
     update((current) => ({ ...current, folders: current.folders.map((item) => (item.id === id ? change(item) : item)) }));
   const setSingle = (id: string, change: (photo: GalleryPhoto) => GalleryPhoto) =>
     update((current) => ({ ...current, singles: current.singles.map((item) => (item.id === id ? { ...item, photo: change(item.photo) } : item)) }));
+  // A folder's cover is its first photo.
+  const setCover = (target: NonNullable<Selection>, patch: Partial<FolderPhoto>) =>
+    target.kind === "folder"
+      ? setFolder(target.id, (current) => ({ ...current, photos: current.photos.map((photo, i) => (i === 0 ? { ...photo, ...patch } : photo)) }))
+      : setSingle(target.id, (current) => ({ ...current, ...patch }));
   const toggleAll = (id: string, kind: "folder" | "photo", on: boolean) =>
     update((current) => ({
       ...current,
@@ -112,16 +189,47 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
       folders: current.folders.map((item) => (item.id === from ? { ...item, id: to, slug: to } : item)),
       all: current.all.map((tile) => (tile.id === from ? { ...tile, id: to } : tile)),
     }));
+  const remove = (id: string) => {
+    update((current) => ({
+      ...current,
+      folders: current.folders.filter((item) => item.id !== id),
+      singles: current.singles.filter((item) => item.id !== id),
+      all: current.all.filter((tile) => tile.id !== id),
+    }));
+    if (selected?.id === id) select(null);
+    if (editing?.id === id) setEditing(null);
+  };
+  const confirmRemove = (tile: Pick<Tile, "id" | "kind" | "title">) =>
+    window.confirm(`Delete the ${tile.kind === "folder" ? "folder" : "photo"} “${tile.title}”? (It is gone from the site once you publish.)`) && remove(tile.id);
+
+  // Drag-and-drop and the arrow keys reorder whichever list the view shows.
+  const reorderView = (from: string, to: string, side: Side) =>
+    update((current) =>
+      view === "layout"
+        ? { ...current, all: reorder(current.all, (tile) => tile.id, from, to, side) }
+        : view === "folders"
+          ? { ...current, folders: reorder(current.folders, (item) => item.id, from, to, side) }
+          : { ...current, singles: reorder(current.singles, (item) => item.id, from, to, side) },
+    );
+  const shift = (index: number, by: -1 | 1) =>
+    update((current) =>
+      view === "layout"
+        ? { ...current, all: move(current.all, index, by) }
+        : view === "folders"
+          ? { ...current, folders: move(current.folders, index, by) }
+          : { ...current, singles: move(current.singles, index, by) },
+    );
 
   async function newFolder(files: FileList) {
     const photos = await uploader.upload(files);
     if (!photos.length) return;
     let id = "new-folder";
-    for (let n = 2; items.has(id); n++) id = `new-folder-${n}`;
+    for (let n = 2; tiles.has(id); n++) id = `new-folder-${n}`;
     const record: GalleryFolderRecord = { kind: "folder", id, slug: id, title: "New folder", date: today(), credit: "Media team", category: "workshop", photos };
     update((current) => ({ ...current, folders: [record, ...current.folders] }));
     setView("folders");
-    setSelected({ kind: "folder", id });
+    select({ kind: "folder", id });
+    setEditing({ kind: "folder", id });
   }
 
   async function newPhotos(files: FileList) {
@@ -138,15 +246,82 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
       all: [...records.map((record) => ({ id: record.id, size: "wide" as GalleryTileSize })), ...current.all],
     }));
     setView("photos");
-    setSelected({ kind: "photo", id: records[0].id });
+    select({ kind: "photo", id: records[0].id });
+    setEditing({ kind: "photo", id: records[0].id });
   }
 
-  const list =
-    view === "layout"
-      ? doc.all.map((tile) => ({ id: tile.id, ...items.get(tile.id)! })).filter((item) => item.title !== undefined)
-      : view === "folders"
-        ? doc.folders.map((item) => ({ id: item.id, title: item.title, kind: "folder" as const, src: item.photos[0]?.src, position: item.photos[0]?.position }))
-        : doc.singles.map((item) => ({ id: item.id, title: item.photo.event, kind: "photo" as const, src: item.photo.src, position: item.photo.position }));
+  async function replace(files: FileList) {
+    const target = replacing.current;
+    if (!target) return;
+    const [uploaded] = await uploader.upload([files[0]]);
+    // A new photo starts with its focus in the middle.
+    if (uploaded) setCover(target, { src: uploaded.src, width: uploaded.width, height: uploaded.height, position: undefined });
+  }
+
+  // The All view in rows of three, sized as on the Gallery page: a full
+  // row's shares are scaled to fill it, a short last row keeps the usual sizes.
+  const rows = useMemo(() => {
+    const placed = doc.all.flatMap(({ id, size }) => {
+      const tile = tiles.get(id);
+      if (!tile) return [];
+      return [{ ...tile, size, share: GALLERY_TILE_SHARES[tile.kind === "folder" ? "folder" : size === "folder" ? "wide" : size] }];
+    });
+    const out: (typeof placed)[] = [];
+    for (let i = 0; i < placed.length; i += 3) {
+      const row = placed.slice(i, i + 3);
+      if (row.length === 3) {
+        const total = row.reduce((sum, tile) => sum + tile.share, 0);
+        for (const tile of row) tile.share /= total;
+      }
+      out.push(row);
+    }
+    return out;
+  }, [doc.all, tiles]);
+
+  const flat: Tile[] =
+    view === "folders"
+      ? doc.folders.map((item) => ({ ...tiles.get(item.id)!, share: 1 / 3 }))
+      : view === "photos"
+        ? doc.singles.map((item) => ({ ...tiles.get(item.id)!, share: 1 / 3 }))
+        : [];
+  const outside = [...tiles.values()].filter((tile) => !inAll.has(tile.id)).map((tile) => ({ ...tile, share: 1 / 3 }));
+
+  /** The props every tile shares; `index` is its place in the view's list. */
+  const tileProps = (tile: Tile, index: number, total: number, { movable = true } = {}) => ({
+    tile,
+    align: (index % 3 === 0 ? "start" : index % 3 === 2 || index === total - 1 ? "end" : "center") as Align,
+    selected: selected?.id === tile.id,
+    cropping: cropping === tile.id,
+    dragging: dragging === tile.id,
+    drop: movable && dragging && dragging !== tile.id && over?.id === tile.id ? over.side : undefined,
+    movable,
+    first: index === 0,
+    last: index === total - 1,
+    onSelect: () => select({ kind: tile.kind, id: tile.id }),
+    onEdit: () => {
+      select({ kind: tile.kind, id: tile.id });
+      setEditing({ kind: tile.kind, id: tile.id });
+    },
+    onReplace: () => {
+      replacing.current = { kind: tile.kind, id: tile.id };
+      replaceInput.current?.click();
+    },
+    onCrop: () => setCropping((current) => (current === tile.id ? null : tile.id)),
+    onFocus: (position: string) => setCover({ kind: tile.kind, id: tile.id }, { position }),
+    onDelete: () => confirmRemove(tile),
+    onShift: (by: -1 | 1) => shift(index, by),
+    onDragStart: () => setDragging(tile.id),
+    onDragEnd: () => {
+      setDragging(null);
+      setOver(null);
+    },
+    onOver: (side: Side) => dragging && (over?.id !== tile.id || over.side !== side) && setOver({ id: tile.id, side }),
+    onDrop: () => {
+      if (dragging && over) reorderView(dragging, over.id, over.side);
+      setDragging(null);
+      setOver(null);
+    },
+  });
 
   return (
     <>
@@ -169,126 +344,127 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           </button>
         </div>
       </form>
-      <div className="adm-split">
-        <section aria-label="Gallery items">
-          <input ref={addFolder} type="file" accept="image/*" multiple className="adm-sr" aria-label="Photos for a new folder" onChange={(e) => e.target.files?.length && newFolder(e.target.files).finally(() => (e.target.value = ""))} />
-          <input ref={addPhotos} type="file" accept="image/*" multiple className="adm-sr" aria-label="Loose photos to add" onChange={(e) => e.target.files?.length && newPhotos(e.target.files).finally(() => (e.target.value = ""))} />
-          {(state.error || uploader.error || uploader.progress) && (
-            <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
-              <FormMessage error={state.error ?? uploader.error ?? undefined} />
-              {uploader.progress && <p className="adm-flash">{uploader.progress}</p>}
-            </div>
-          )}
+      <section aria-label="Gallery items" className="adm-gb">
+        <input ref={addFolder} type="file" accept="image/*" multiple className="adm-sr" aria-label="Photos for a new folder" onChange={(e) => e.target.files?.length && newFolder(e.target.files).finally(() => (e.target.value = ""))} />
+        <input ref={addPhotos} type="file" accept="image/*" multiple className="adm-sr" aria-label="Loose photos to add" onChange={(e) => e.target.files?.length && newPhotos(e.target.files).finally(() => (e.target.value = ""))} />
+        <input ref={replaceInput} type="file" accept="image/*" className="adm-sr" aria-label="Replacement photo" onChange={(e) => e.target.files?.length && replace(e.target.files).finally(() => (e.target.value = ""))} />
+        {(state.error || uploader.error || uploader.progress) && (
+          <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+            <FormMessage error={state.error ?? uploader.error ?? undefined} />
+            {uploader.progress && <p className="adm-flash">{uploader.progress}</p>}
+          </div>
+        )}
 
-          <nav className="adm-chips" aria-label="Gallery views">
-            {(
-              [
-                ["layout", "All view", doc.all.length],
-                ["folders", "Folders", doc.folders.length],
-                ["photos", "Loose photos", doc.singles.length],
-              ] as const
-            ).map(([key, label, count]) => (
-              <button key={key} type="button" className="adm-chip" aria-current={view === key ? "true" : undefined} onClick={() => setView(key)}>
-                {label} <span className="adm-chip-count">{count}</span>
-              </button>
-            ))}
-          </nav>
-          {view === "layout" && (
-            <p className="adm-note" style={{ marginBottom: 14 }}>
-              The Gallery page&apos;s main grid, three tiles to a row, in this order. Pick each photo&apos;s width; folders keep theirs.
-            </p>
-          )}
+        <nav className="adm-chips" aria-label="Gallery views">
+          {(
+            [
+              ["layout", "All view", doc.all.length],
+              ["folders", "Folders", doc.folders.length],
+              ["photos", "Loose photos", doc.singles.length],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button key={key} type="button" className="adm-chip" aria-current={view === key ? "true" : undefined} onClick={() => setView(key)}>
+              {label} <span className="adm-chip-count">{count}</span>
+            </button>
+          ))}
+        </nav>
 
-          {list.length ? (
-            <ol className="adm-list">
-              {list.map((item, index) => {
-                const tile = doc.all.find((entry) => entry.id === item.id);
-                return (
-                  <li key={item.id} className="adm-list-item" aria-current={selected?.id === item.id ? "true" : undefined}>
-                    <Thumb src={item.src} position={item.position} />
-                    <button type="button" onClick={() => setSelected({ kind: item.kind, id: item.id })} style={{ all: "unset", cursor: "pointer", minWidth: 0 }}>
-                      <p className="adm-row-title" style={{ fontSize: 16 }}>{item.title}</p>
-                      <p className="adm-cell-mono" style={{ margin: "4px 0 0", color: "var(--adm-muted)" }}>
-                        {view === "layout" ? `Row ${Math.floor(index / 3) + 1} · ` : ""}
-                        {item.kind === "folder" ? `Folder · ${doc.folders.find((f) => f.id === item.id)?.photos.length ?? 0} photos` : "Photo"}
-                      </p>
-                    </button>
-                    <div className="adm-list-tools">
-                      {view === "layout" && tile && (
-                        <>
-                          {item.kind === "photo" && (
-                            <select
-                              aria-label={`${item.title} width`}
-                              className="adm-select"
-                              style={{ minHeight: 32, padding: "4px 34px 4px 10px", fontSize: 12, width: "auto" }}
-                              value={tile.size}
-                              onChange={(e) => update((current) => ({ ...current, all: current.all.map((entry) => (entry.id === item.id ? { ...entry, size: e.target.value as GalleryTileSize } : entry)) }))}
-                            >
-                              <option value="wide">Wide</option>
-                              <option value="narrow">Narrow</option>
-                            </select>
-                          )}
-                          <button type="button" className="adm-icon-btn" aria-label="Move up" disabled={index === 0} onClick={() => update((current) => ({ ...current, all: move(current.all, index, -1) }))}>↑</button>
-                          <button type="button" className="adm-icon-btn" aria-label="Move down" disabled={index === list.length - 1} onClick={() => update((current) => ({ ...current, all: move(current.all, index, 1) }))}>↓</button>
-                          <button type="button" className="adm-icon-btn" aria-label={`Take ${item.title} out of the All view`} title="Take out of the All view" onClick={() => toggleAll(item.id, item.kind, false)}>×</button>
-                        </>
-                      )}
-                      {view === "folders" && (
-                        <>
-                          <span className="adm-tag">{CATEGORY_LABELS[doc.folders.find((f) => f.id === item.id)!.category]}</span>
-                          <button type="button" className="adm-icon-btn" aria-label="Move up" disabled={index === 0} onClick={() => update((current) => ({ ...current, folders: move(current.folders, index, -1) }))}>↑</button>
-                          <button type="button" className="adm-icon-btn" aria-label="Move down" disabled={index === list.length - 1} onClick={() => update((current) => ({ ...current, folders: move(current.folders, index, 1) }))}>↓</button>
-                        </>
-                      )}
-                      {view !== "layout" && !inAll.has(item.id) && <span className="adm-tag" style={{ borderStyle: "dashed" }}>Not in All</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <p className="adm-empty">Nothing here yet.</p>
-          )}
+        {view === "layout" ? (
+          <>
+            {rows.length ? (
+              <div className="adm-gb-board">
+                {rows.map((row, r) => (
+                  <div key={r} className="adm-gb-row">
+                    <span className="adm-gb-row-label">Row {r + 1}</span>
+                    <ol className="adm-gb-tiles" start={r * 3 + 1}>
+                      {row.map((tile, i) => (
+                        <BoardTile
+                          key={tile.id}
+                          {...tileProps(tile, r * 3 + i, doc.all.length)}
+                          align={i === 0 ? "start" : i === row.length - 1 && row.length > 1 ? "end" : "center"}
+                          size={
+                            tile.kind === "photo" ? (
+                              <select
+                                aria-label={`${tile.title} width`}
+                                className="adm-select adm-gb-size"
+                                value={tile.size}
+                                onChange={(e) => update((current) => ({ ...current, all: current.all.map((entry) => (entry.id === tile.id ? { ...entry, size: e.target.value as GalleryTileSize } : entry)) }))}
+                              >
+                                <option value="wide">Wide</option>
+                                <option value="narrow">Narrow</option>
+                              </select>
+                            ) : undefined
+                          }
+                        />
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="adm-empty">Nothing in the All view yet.</p>
+            )}
 
-          {view === "layout" && (
             <div className="adm-section">
               <h3 className="adm-section-title">Not in the All view</h3>
-              {[...items].filter(([id]) => !inAll.has(id)).length ? (
-                <ul className="adm-list">
-                  {[...items]
-                    .filter(([id]) => !inAll.has(id))
-                    .map(([id, item]) => (
-                      <li key={id} className="adm-list-item">
-                        <Thumb src={item.src} position={item.position} />
-                        <span className="adm-row-title" style={{ fontSize: 15 }}>{item.title}</span>
-                        <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => toggleAll(id, item.kind, true)}>Add</button>
-                      </li>
-                    ))}
+              {outside.length ? (
+                <ul className="adm-gb-grid">
+                  {outside.map((tile, index) => (
+                    <BoardTile
+                      key={tile.id}
+                      {...tileProps(tile, index, outside.length, { movable: false })}
+                      size={
+                        <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => toggleAll(tile.id, tile.kind, true)}>
+                          + Add
+                        </button>
+                      }
+                    />
+                  ))}
                 </ul>
               ) : (
                 <p className="adm-note">Everything is in the All view.</p>
               )}
             </div>
-          )}
-        </section>
+          </>
+        ) : flat.length ? (
+          <ol className="adm-gb-grid">
+            {flat.map((tile, index) => {
+              const category = tile.kind === "folder" ? doc.folders.find((item) => item.id === tile.id)?.category : undefined;
+              return (
+                <BoardTile
+                  key={tile.id}
+                  {...tileProps(tile, index, flat.length)}
+                  size={
+                    <span className="adm-gb-tags">
+                      {category && <span className="adm-tag">{CATEGORY_LABELS[category]}</span>}
+                      {!inAll.has(tile.id) && <span className="adm-tag" style={{ borderStyle: "dashed" }}>Not in All</span>}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="adm-empty">Nothing here yet.</p>
+        )}
+      </section>
 
-        <section aria-label="Gallery item editor">
+      {(folder || single) && (
+        <EditDialog heading={folder ? "Edit folder" : "Edit photo"} onClose={() => setEditing(null)}>
           {folder ? (
             <FolderEditor
               key={folder.id}
               folder={folder}
-              taken={(id) => id !== folder.id && items.has(id)}
+              taken={(id) => id !== folder.id && tiles.has(id)}
               inAll={inAll.has(folder.id)}
               onChange={(change) => setFolder(folder.id, change)}
               onRename={(to) => {
                 rename(folder.id, to);
-                setSelected({ kind: "folder", id: to });
+                setEditing({ kind: "folder", id: to });
+                select({ kind: "folder", id: to });
               }}
               onAll={(on) => toggleAll(folder.id, "folder", on)}
-              onDelete={() => {
-                update((current) => ({ ...current, folders: current.folders.filter((item) => item.id !== folder.id), all: current.all.filter((tile) => tile.id !== folder.id) }));
-                setSelected(null);
-              }}
+              onDelete={() => remove(folder.id)}
               upload={uploader.upload}
               uploading={uploader.progress}
             />
@@ -299,22 +475,203 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
               inAll={inAll.has(single.id)}
               onChange={(change) => setSingle(single.id, change)}
               onAll={(on) => toggleAll(single.id, "photo", on)}
-              onDelete={() => {
-                update((current) => ({ ...current, singles: current.singles.filter((item) => item.id !== single.id), all: current.all.filter((tile) => tile.id !== single.id) }));
-                setSelected(null);
-              }}
+              onDelete={() => remove(single.id)}
               upload={uploader.upload}
             />
-          ) : (
-            <div className="adm-empty" style={{ marginTop: 8 }}>
-              Pick a folder or photo to edit it.
-              <br />
-              Changes go live when you press Publish.
-            </div>
-          )}
-        </section>
-      </div>
+          ) : null}
+        </EditDialog>
+      )}
     </>
+  );
+}
+
+type Align = "start" | "center" | "end";
+
+/** A tile on the board. The grip drags it (or moves it with the arrow keys),
+ * a click selects it and brings up its tool bar, a double-click edits it. */
+function BoardTile({ tile, align, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
+  tile: Tile;
+  align: Align;
+  selected: boolean;
+  cropping: boolean;
+  dragging: boolean;
+  drop?: Side;
+  movable: boolean;
+  first: boolean;
+  last: boolean;
+  /** The foot's control: the width picker, an Add button or tags. */
+  size?: ReactNode;
+  onSelect: () => void;
+  onEdit: () => void;
+  onReplace: () => void;
+  onCrop: () => void;
+  onFocus: (position: string) => void;
+  onDelete: () => void;
+  onShift: (by: -1 | 1) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onOver: (side: Side) => void;
+  onDrop: () => void;
+}) {
+  const card = useRef<HTMLDivElement>(null);
+  const [x, y] = focusOf(tile.position);
+  const ratio = tile.width && tile.height ? tile.width / tile.height : 1.5;
+
+  // While cropping, the whole photo shows and a press or drag on it sets the
+  // point the tile's crop keeps in view.
+  const focusAt = (event: ReactPointerEvent<HTMLSpanElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    onFocus(`${clamp(((event.clientX - box.left) / box.width) * 100)}% ${clamp(((event.clientY - box.top) / box.height) * 100)}%`);
+  };
+
+  return (
+    <li
+      className="adm-gb-tile"
+      data-kind={tile.kind}
+      data-selected={selected || undefined}
+      data-dragging={dragging || undefined}
+      data-drop={drop}
+      style={{ "--share": tile.share } as CSSProperties}
+      onDragOver={(event) => {
+        if (!movable || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        const box = event.currentTarget.getBoundingClientRect();
+        onOver(event.clientX < box.left + box.width / 2 ? "before" : "after");
+      }}
+      onDrop={(event) => {
+        if (!movable || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
+        event.preventDefault();
+        onDrop();
+      }}
+    >
+      {selected && (
+        <div className="adm-gb-tools" role="toolbar" aria-label={`${tile.title}: tools`} data-align={align}>
+          <button type="button" onClick={onEdit}>
+            <Pencil aria-hidden="true" /> Edit
+          </button>
+          <button type="button" onClick={onReplace}>
+            <Repeat2 aria-hidden="true" /> Replace
+          </button>
+          <button type="button" onClick={onCrop} aria-pressed={cropping}>
+            <Crop aria-hidden="true" /> {cropping ? "Done" : "Crop focus"}
+          </button>
+          <button type="button" className="adm-gb-tool-danger" onClick={onDelete}>
+            <Trash2 aria-hidden="true" /> Delete
+          </button>
+        </div>
+      )}
+      <div ref={card} className="adm-gb-card">
+        {movable && (
+          <button
+            type="button"
+            className="adm-gb-handle"
+            draggable
+            aria-label={`Move ${tile.title}: drag it, or use the arrow keys`}
+            title="Drag to move"
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData(DRAG_TYPE, tile.id);
+              if (card.current) event.dataTransfer.setDragImage(card.current, 24, 24);
+              onDragStart();
+            }}
+            onDragEnd={onDragEnd}
+            onKeyDown={(event) => {
+              const by = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : 0;
+              if (!by || (by === -1 && first) || (by === 1 && last)) return;
+              event.preventDefault();
+              onShift(by);
+            }}
+          >
+            <GripHorizontal aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          className="adm-gb-media"
+          aria-label={`${tile.title}${tile.kind === "folder" ? `, folder of ${tile.count} photos` : ""}`}
+          aria-pressed={selected}
+          data-cropping={cropping || undefined}
+          onClick={onSelect}
+          onDoubleClick={onEdit}
+        >
+          {tile.kind === "folder" && (
+            <>
+              <span className="adm-gb-sheet" data-sheet="2" aria-hidden="true" />
+              <span className="adm-gb-sheet" data-sheet="1" aria-hidden="true" />
+            </>
+          )}
+          <span className="adm-gb-frame">
+            {cropping ? (
+              <span
+                className="adm-gb-crop"
+                style={{ "--ratio": ratio } as CSSProperties}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  focusAt(event);
+                }}
+                onPointerMove={(event) => event.buttons === 1 && focusAt(event)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload */}
+                <img src={tile.src} alt="" draggable={false} />
+                <span className="adm-gb-dot" style={{ left: `${x}%`, top: `${y}%` }} aria-hidden="true" />
+              </span>
+            ) : tile.src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload
+              <img src={tile.src} alt="" draggable={false} style={{ objectPosition: tile.position }} />
+            ) : null}
+          </span>
+          {tile.kind === "folder" && <span className="adm-gb-count">{tile.count} photos</span>}
+        </button>
+        <div className="adm-gb-foot">
+          <span className="adm-gb-title">{tile.title}</span>
+          {size}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+const DRAG_TYPE = "application/x-utc-gallery-tile";
+
+/** The editor for one folder or photo, in a lightbox like the events page's.
+ * It closes only from its × or Done: the changes wait for Publish. */
+function EditDialog({ heading, onClose, children }: { heading: string; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const box = dialog.current;
+    if (!box) return;
+    box.setAttribute("closedby", "none");
+    if (!box.open) box.showModal();
+    const reopen = () => {
+      if (box.isConnected && !box.open) box.showModal();
+    };
+    box.addEventListener("close", reopen);
+    return () => box.removeEventListener("close", reopen);
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="adm-lb adm-gb-lb" aria-labelledby="adm-gb-lb-heading" onCancel={(e) => e.preventDefault()}>
+      <div className="adm-lb-frame adm-gb-lb-frame">
+        <header className="adm-lb-head">
+          <h2 id="adm-gb-lb-heading" className="adm-lb-heading">
+            {heading}
+            <span className="adm-title-underscore" aria-hidden="true" />
+          </h2>
+          <button type="button" className="adm-lb-close" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
+        <div className="adm-gb-lb-body">{children}</div>
+        <footer className="adm-gb-lb-foot">
+          <p className="adm-note">Changes go live when you press Publish.</p>
+          <button type="button" className="adm-btn" onClick={onClose}>
+            Done
+          </button>
+        </footer>
+      </div>
+    </dialog>
   );
 }
 
@@ -359,7 +716,6 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, onDelet
 
   return (
     <div className="adm-form">
-      <h2 className="adm-subtitle">Edit folder</h2>
       <Text label="Title" required value={folder.title} onChange={(title) => set({ title })} />
       <label className="adm-field">
         <span className="adm-label adm-required">Slug</span>
@@ -462,7 +818,6 @@ function PhotoEditor({ photo, inAll, onChange, onAll, onDelete, upload }: {
   const set = (patch: Partial<GalleryPhoto>) => onChange((current) => ({ ...current, ...patch }));
   return (
     <div className="adm-form">
-      <h2 className="adm-subtitle">Edit photo</h2>
       <div className="adm-image">
         {/* eslint-disable-next-line @next/next/no-img-element -- admin preview */}
         <img src={photo.src} alt="" style={{ objectPosition: photo.position }} />

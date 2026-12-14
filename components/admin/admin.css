@@ -2984,3 +2984,426 @@ html[data-theme="dark"] .adm-lb-poster-label {
 html[data-theme="dark"] .adm-lb::backdrop {
   background: rgb(0 0 0 / 0.65);
 }
+
+/* --- Gallery board (GalleryManager.tsx) -------------------------------------
+   The All view as the Gallery page lays it out: rows of three tiles, each as
+   wide as on the site. A tile is a card with the cut corner, a grip to drag
+   it, the photo (a folder shows as a stack with its photo count) and a foot
+   with its title and width. A selected tile gets a thicker outline and its
+   tool bar over the top edge. */
+.adm-gb {
+  --gb-gap: 18px;
+  --gb-photo: clamp(112px, 9.4vw, 176px);
+}
+
+.adm-gb-board {
+  display: grid;
+  gap: 28px;
+}
+
+.adm-gb-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 18px;
+}
+
+.adm-gb-row-label {
+  padding-top: 8px;
+  border-right: 1px solid var(--adm-line);
+  color: var(--adm-ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-gb-tiles {
+  display: flex;
+  gap: var(--gb-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-gb-tiles > .adm-gb-tile {
+  flex: 0 0 calc((100% - 2 * var(--gb-gap)) * var(--share));
+  min-width: 0;
+}
+
+/* The Folders and Loose photos views, and the tiles left out of All. */
+.adm-gb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px var(--gb-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-gb-tile {
+  position: relative;
+}
+
+.adm-gb-tile[data-dragging] {
+  opacity: 0.4;
+}
+
+/* Where a dragged tile will land: a bar in the gap before or after. */
+.adm-gb-tile[data-drop]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 4px;
+  background: var(--adm-cobalt);
+  content: "";
+}
+
+.adm-gb-tile[data-drop="before"]::before {
+  left: calc(var(--gb-gap) / -2 - 2px);
+}
+
+.adm-gb-tile[data-drop="after"]::before {
+  right: calc(var(--gb-gap) / -2 - 2px);
+}
+
+/* The outline is an inset shadow so the cut corner (clip-path) keeps it, as
+   on the events page's tickets. */
+.adm-gb-card {
+  --gb-edge: var(--adm-line-strong);
+  --gb-width: 1px;
+  --gb-diagonal: 2px;
+  --gb-cut: 14px;
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 8px 8px 0;
+  background: var(--adm-panel);
+  box-shadow: inset 0 0 0 var(--gb-width) var(--gb-edge);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--gb-cut)), calc(100% - var(--gb-cut)) 100%, 0 100%);
+}
+
+.adm-gb-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--gb-cut);
+  height: var(--gb-cut);
+  background: var(--gb-edge);
+  clip-path: polygon(0 100%, 100% 0, calc(100% - var(--gb-diagonal)) 0, 0 calc(100% - var(--gb-diagonal)));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-gb-tile[data-selected] .adm-gb-card {
+  --gb-edge: var(--adm-cobalt);
+  --gb-width: 3px;
+  --gb-diagonal: 4px;
+}
+
+.adm-gb-handle {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: grid;
+  width: 32px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: var(--adm-panel);
+  color: var(--adm-cobalt);
+  cursor: grab;
+}
+
+.adm-gb-handle:active {
+  cursor: grabbing;
+}
+
+.adm-gb-handle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.adm-gb-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--gb-photo);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* A folder: the cover in front of two sheets, stepped up and to the right. */
+.adm-gb-tile[data-kind="folder"] .adm-gb-media {
+  padding: 14px 22px 0 0;
+}
+
+.adm-gb-sheet {
+  position: absolute;
+  top: 7px;
+  right: 11px;
+  bottom: 7px;
+  left: 11px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+}
+
+.adm-gb-sheet[data-sheet="2"] {
+  top: 0;
+  right: 0;
+  bottom: 14px;
+  left: 22px;
+}
+
+.adm-gb-frame {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--adm-wash);
+  container-type: size;
+}
+
+.adm-gb-tile[data-kind="folder"] .adm-gb-frame {
+  outline: 1px solid var(--adm-line-strong);
+}
+
+.adm-gb-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adm-gb-count {
+  position: absolute;
+  top: 24px;
+  right: 30px;
+  padding: 5px 10px;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Setting the focus: the whole photo, fitted in the frame, with the point
+   marked. */
+.adm-gb-media[data-cropping] {
+  cursor: default;
+}
+
+.adm-gb-media[data-cropping] .adm-gb-frame {
+  background: #0b1020;
+}
+
+.adm-gb-crop {
+  position: absolute;
+  inset: 0;
+  width: min(100cqw, 100cqh * var(--ratio));
+  height: min(100cqh, 100cqw / var(--ratio));
+  margin: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.adm-gb-crop > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.adm-gb-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: rgb(16 66 214 / 0.55);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.adm-gb-foot {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 6px 12px;
+}
+
+.adm-gb-title {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--adm-ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.adm-select.adm-gb-size {
+  flex: none;
+  width: auto;
+  min-height: 32px;
+  padding: 4px 34px 4px 12px;
+  border-color: var(--adm-cobalt);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 12px) 50%;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.adm-gb-foot > .adm-btn-sm {
+  flex: none;
+}
+
+.adm-gb-tags {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* The tool bar, over the selected tile's top edge. */
+.adm-gb-tools {
+  position: absolute;
+  top: -16px;
+  z-index: 4;
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--adm-cobalt);
+  background: var(--adm-panel);
+  box-shadow: 0 8px 22px rgb(16 66 214 / 0.18);
+  white-space: nowrap;
+}
+
+.adm-gb-tools[data-align="start"] {
+  left: 56px;
+}
+
+.adm-gb-tools[data-align="center"] {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.adm-gb-tools[data-align="end"] {
+  right: 24px;
+}
+
+.adm-gb-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--adm-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-gb-tools button:hover,
+.adm-gb-tools button[aria-pressed="true"] {
+  background: var(--adm-hover-fill);
+}
+
+.adm-gb-tools svg {
+  width: 17px;
+  height: 17px;
+  color: var(--adm-cobalt);
+}
+
+.adm-gb-tools .adm-gb-tool-danger:hover,
+.adm-gb-tools .adm-gb-tool-danger:hover svg {
+  color: var(--adm-red);
+}
+
+/* The editor lightbox: a narrower frame than the events page's, with the
+   folder or photo form in it. */
+.adm-gb-lb-frame {
+  width: min(100% - 48px, 880px);
+}
+
+.adm-gb-lb-body {
+  padding: 28px 28px 8px;
+}
+
+.adm-gb-lb-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px 20px;
+  border-top: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+}
+
+@media (max-width: 1100px) {
+  .adm-gb-tiles {
+    flex-wrap: wrap;
+  }
+
+  .adm-gb-tiles > .adm-gb-tile {
+    flex: 1 1 calc(50% - var(--gb-gap));
+  }
+
+  .adm-gb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-gb-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .adm-gb-row-label {
+    padding: 0 0 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--adm-line);
+  }
+
+  .adm-gb-tiles > .adm-gb-tile {
+    flex-basis: 100%;
+  }
+
+  .adm-gb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-gb-tools[data-align] {
+    right: auto;
+    left: 8px;
+    transform: none;
+  }
+}
