@@ -746,7 +746,6 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
   upload: (files: FileList) => Promise<FolderPhoto[]>;
   uploading: string | null;
 }) {
-  const [slug, setSlug] = useState(folder.id);
   const add = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<GalleryFolderRecord>) => onChange((current) => ({ ...current, ...patch }));
   const setPhoto = (index: number, patch: Partial<FolderPhoto>) =>
@@ -754,28 +753,23 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
 
   return (
     <div className="adm-form">
-      <Text label="Title" required value={folder.title} onChange={(title) => set({ title })} />
       <label className="adm-field">
-        <span className="adm-label adm-required">Slug</span>
-        <span>
-          <input
-            className="adm-input"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            onBlur={() => {
-              const next = slugOf(slug) || folder.id;
-              if (taken(next)) {
-                window.alert(`Another item already uses "${next}".`);
-                setSlug(folder.id);
-              } else if (next !== folder.id) {
-                onRename(next);
-              } else {
-                setSlug(next);
-              }
-            }}
-          />
-          <span className="adm-hint" style={{ display: "block" }}>Shown as the folder&apos;s path, like {folder.id}/.</span>
-        </span>
+        <span className="adm-label adm-required">Title</span>
+        <input
+          className="adm-input"
+          value={folder.title}
+          onChange={(e) => set({ title: e.target.value })}
+          // A new folder takes its path (/gallery/<slug>/) from its title; a
+          // folder already on the site keeps its own, so its links still work.
+          onBlur={() => {
+            if (!folder.id.startsWith("new-folder")) return;
+            const base = slugOf(folder.title);
+            if (!base || base.startsWith("new-folder")) return;
+            let next = base;
+            for (let n = 2; taken(next); n++) next = `${base}-${n}`;
+            if (next !== folder.id) onRename(next);
+          }}
+        />
       </label>
       <label className="adm-field">
         <span className="adm-label adm-required">Listed under</span>
@@ -792,7 +786,6 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
           <input aria-label="End date (optional)" type="date" className="adm-input" value={folder.endDate ?? ""} onChange={(e) => set({ endDate: e.target.value || undefined })} />
         </div>
       </div>
-      <Text label="Place" value={folder.place} placeholder="Optional" onChange={(place) => set({ place: place || undefined })} />
       <Text label="Credit" required value={folder.credit} onChange={(credit) => set({ credit })} />
       <AllToggle on={inAll} onChange={onAll} />
 
