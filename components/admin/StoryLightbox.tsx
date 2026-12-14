@@ -113,7 +113,7 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
               <StoryBodyEditor initial={body} cover={photo} fallbackAlt={title || "Story photo"} />
               <p className="adm-hint">
                 Start each section with <code>## Title</code>. Leave a blank line between paragraphs. Paste or drop a photo where the cursor is, or
-                press <strong>+ Add photo</strong>; <code>[photo]</code> places the cover image. Put terminal commands between <code>```</code> lines.
+                press <strong>+ Add photo</strong>. Put terminal commands between <code>```</code> lines.
               </p>
             </div>
           </div>
