@@ -1897,8 +1897,8 @@ a.adm-inbox-row:focus-visible {
 
   .adm-inbox-actions .adm-btn {
     min-height: calc(2.667cqi + 26px);
-    padding: 0 calc(5.333cqi - 16px);
-    font-size: calc(1.667cqi + 3px);
+    padding: 0 calc(4.667cqi - 12px);
+    font-size: calc(1.333cqi + 5px);
     letter-spacing: calc(0.427cqi - 1.52px);
   }
 }
@@ -1910,8 +1910,8 @@ a.adm-inbox-row:focus-visible {
 
   .adm-inbox-actions .adm-btn {
     min-height: 38px;
-    padding: 0 max(7px, calc(0.833cqi + 4.25px));
-    font-size: max(9.5px, calc(0.833cqi + 6.75px));
+    padding: 0 max(7px, calc(1.667cqi + 1.5px));
+    font-size: max(9.5px, calc(1.25cqi + 5.375px));
     letter-spacing: max(0.3px, calc(0.0833cqi + 0.025px));
   }
 }
