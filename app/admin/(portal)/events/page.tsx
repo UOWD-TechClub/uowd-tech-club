@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
 import { EventEditor } from "@/components/admin/EventEditor";
+import { SplitResizer } from "@/components/admin/SplitResizer";
 import { EVENTS, eventImage, findEvents, formatEventDate } from "@/components/events/eventData";
 import { todayInDubai } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
@@ -107,7 +108,8 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
         )}
       </section>
 
-      <section aria-label="Event editor">
+      <section aria-label="Event editor" className="adm-events-editor">
+        <SplitResizer storageKey="adm-events-editor-width" label="Resize the event editor" />
         <EventEditor
           event={creating ? undefined : editing}
           version={version}

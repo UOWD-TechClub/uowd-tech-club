@@ -2404,10 +2404,65 @@ html[data-theme="dark"] .adm {
 
 /* --- Events: the ticket wall and the sectioned editor ---------------------------- */
 
-/* The tickets take most of the width; the editor is a narrower column. */
+/* The tickets take most of the width; the editor is a narrower column. Its
+   left border can be dragged (SplitResizer) to widen it: the width it starts
+   at is the smallest, and at least 300px of tickets always stay. */
 @media (min-width: 1101px) {
   .adm-split.adm-events {
-    grid-template-columns: minmax(0, 1fr) clamp(380px, 31%, 480px);
+    grid-template-columns: minmax(0, 1fr) min(max(clamp(380px, 31%, 480px), var(--adm-editor-drag, 0px)), calc(100% - 300px));
+  }
+}
+
+.adm-events-editor {
+  position: relative;
+}
+
+/* A wide grab area centred on the column's 1px border; the line thickens in
+   cobalt on hover, focus and while dragging. */
+.adm-split-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -7px;
+  z-index: 2;
+  width: 13px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.adm-split-resizer::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 3px;
+  background: var(--adm-cobalt);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.adm-split-resizer:hover::before,
+.adm-split-resizer:focus-visible::before,
+.adm-split-resizer[data-dragging]::before {
+  opacity: 1;
+}
+
+.adm .adm-split-resizer:focus-visible {
+  outline: none;
+}
+
+/* While dragging, the page keeps the resize cursor and selects no text. */
+html[data-resizing],
+html[data-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Stacked columns have no line to drag. */
+@media (max-width: 1100px) {
+  .adm-split-resizer {
+    display: none;
   }
 }
 
