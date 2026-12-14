@@ -7,18 +7,43 @@ import { canEdit, ROLE_LABELS, sectionOf, type Role } from "@/lib/auth/roles";
 /** A form that is the user's own business on any page (their name and password) carries this. */
 export const ALWAYS_ALLOWED = "data-always-allowed";
 
+/**
+ * A control for looking around rather than changing anything (a search, a
+ * filter, a tab, a lightbox's ×, opening an item to read it) carries this, so
+ * it keeps working on a page the user can only view.
+ */
+export const VIEWING = "data-viewing";
+
+const FREE = `[${VIEWING}], [${ALWAYS_ALLOWED}]`;
+
 const show = (box: HTMLDialogElement | null) => {
   if (box && !box.open) box.showModal();
 };
 
-const hasFiles = (data: DataTransfer | null) => Boolean(data && [...data.types].includes("Files"));
+/** The event is on something that stays usable on a view-only page. */
+const isFree = (target: EventTarget | null) => !(target instanceof Element) || Boolean(target.closest(FREE));
+
+const TEXT_TYPES = new Set(["text", "search", "email", "url", "tel", "password"]);
+
+/** A field that is typed into: its text can still be selected and copied. */
+const isTextField = (el: Element) =>
+  el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TEXT_TYPES.has(el.type)) || (el instanceof HTMLElement && el.isContentEditable);
+
+/** A dropdown, a date or a number: changed by a click or a key, not by typing text. */
+const isPicker = (el: Element) => el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && !isTextField(el) && el.type !== "hidden");
+
+/** Keys that only move around a page: they never change a field. */
+const MOVING_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"]);
 
 /**
  * Wraps every portal page. On a page that none of the user's roles may
- * change, a dialog says so as the page opens, and again whenever they try to
- * save, publish, delete or upload there: the attempt is stopped in the
- * browser before it is sent. The page itself stays readable. The server
- * refuses such changes on its own as well (requireRole in
+ * change, a dialog says so as the page opens, and once it is closed the page
+ * is view-only: it can be read, searched, filtered and its items opened, but
+ * any change at all (typing in a field, a dropdown, a toggle, a button that
+ * adds, removes or saves something, dragging, dropping or pasting) is stopped
+ * in the browser before it happens and the dialog opens again. Controls for
+ * looking around are marked with VIEWING; everything else counts as a change.
+ * The server refuses such changes on its own as well (requireRole in
  * lib/auth/session.ts), sending the browser back here with ?denied, which
  * opens the dialog too.
  */
@@ -31,6 +56,7 @@ export function AccessGate({ roles, children }: { roles: Role[]; children: React
   const [refusedOn, setRefusedOn] = useState<string | null>(null);
   const locked = (section !== null && !canEdit(roles, section)) || refusedOn === pathname;
   const dialog = useRef<HTMLDialogElement>(null);
+  const gate = useRef<HTMLDivElement>(null);
 
   const open = () => show(dialog.current);
 
@@ -47,9 +73,22 @@ export function AccessGate({ roles, children }: { roles: Role[]; children: React
     if (locked) show(dialog.current);
   }, [locked, pathname]);
 
-  // Stops the change before React runs the form's action or the editor's
-  // own handler: these listen in the capture phase, ahead of both, and React
-  // carries them through the lightboxes' portals too.
+  // Typing, deleting, pasting, cutting, dropping text and undoing in a field
+  // all arrive as a beforeinput first, which React has no handler for.
+  useEffect(() => {
+    const box = gate.current;
+    if (!locked || !box) return;
+    const typing = (event: Event) => {
+      if (isFree(event.target)) return;
+      event.preventDefault();
+      show(dialog.current);
+    };
+    box.addEventListener("beforeinput", typing, true);
+    return () => box.removeEventListener("beforeinput", typing, true);
+  }, [locked]);
+
+  // These listen in the capture phase, ahead of React's own handlers and the
+  // form's action, and React carries them into the lightboxes too.
   const stop = (event: SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -58,28 +97,54 @@ export function AccessGate({ roles, children }: { roles: Role[]; children: React
   const handlers = locked
     ? {
         onSubmitCapture: (event: SyntheticEvent<HTMLElement>) => {
-          if (!(event.target as HTMLElement).closest(`[${ALWAYS_ALLOWED}]`)) stop(event);
+          if (!isFree(event.target)) stop(event);
         },
-        // A save, publish or delete button (before any "are you sure?"), or
-        // picking an image to upload.
+        // Any button (before its "are you sure?"), toggle, file picker,
+        // dropdown or date that is not for looking around.
         onClickCapture: (event: SyntheticEvent<HTMLElement>) => {
-          const target = event.target as HTMLElement;
-          if (target instanceof HTMLInputElement && target.type === "file") return stop(event);
-          const button = target.closest("button, input[type=submit]") as HTMLButtonElement | HTMLInputElement | null;
-          if (button?.type === "submit" && button.form && !button.form.closest(`[${ALWAYS_ALLOWED}]`)) stop(event);
+          if (isFree(event.target)) return;
+          const control = (event.target as Element).closest("button, input, select");
+          if (control && (control instanceof HTMLButtonElement || isPicker(control))) stop(event);
         },
-        // Dropping or pasting an image file (moving tiles around stays possible).
-        onDropCapture: (event: React.DragEvent) => {
-          if (hasFiles(event.dataTransfer)) stop(event);
+        // A dropdown or a date picker opens on the press: it stays shut, and
+        // the click that follows brings up the dialog.
+        onMouseDownCapture: (event: React.MouseEvent<HTMLElement>) => {
+          const target = event.target as Element;
+          if (!isFree(target) && isPicker(target)) event.preventDefault();
         },
-        onPasteCapture: (event: React.ClipboardEvent) => {
-          if (hasFiles(event.clipboardData)) stop(event);
+        onKeyDownCapture: (event: React.KeyboardEvent<HTMLElement>) => {
+          const target = event.target as Element;
+          if (isFree(target)) {
+            // Enter in a search that sits inside an editor's form would send
+            // that form: here it does nothing.
+            const form = (target as HTMLInputElement).form;
+            if (event.key === "Enter" && target instanceof HTMLInputElement && form && !isFree(form)) event.preventDefault();
+            return;
+          }
+          // Arrow keys on a dropdown, a date or a drag handle change it.
+          if ((isPicker(target) || target.closest("[draggable=true]")) && !MOVING_KEYS.has(event.key)) stop(event);
+        },
+        // A field's change that got through anyway (an input method, say)
+        // never reaches its handler, so the field keeps its value.
+        onChangeCapture: (event: SyntheticEvent<HTMLElement>) => {
+          if (!isFree(event.target)) event.stopPropagation();
+        },
+        onPasteCapture: (event: React.ClipboardEvent<HTMLElement>) => {
+          if (!isFree(event.target)) stop(event);
+        },
+        // Dropping an image or text, and dragging tiles or photos to move them.
+        onDropCapture: (event: React.DragEvent<HTMLElement>) => {
+          if (!isFree(event.target)) stop(event);
+        },
+        onDragStartCapture: (event: React.DragEvent<HTMLElement>) => {
+          const target = event.target as Element;
+          if (!isFree(target) && target.closest?.("[draggable=true]")) stop(event);
         },
       }
     : {};
 
   return (
-    <div className="adm-gate" {...handlers}>
+    <div ref={gate} className="adm-gate" {...handlers}>
       {children}
       {locked && (
         <dialog
@@ -87,6 +152,7 @@ export function AccessGate({ roles, children }: { roles: Role[]; children: React
           className="adm-noaccess"
           aria-labelledby="adm-noaccess-title"
           aria-describedby="adm-noaccess-text"
+          data-viewing
           // A click on the dimmed page around the box closes it too.
           onClick={(event) => {
             if (event.target === event.currentTarget) event.currentTarget.close();

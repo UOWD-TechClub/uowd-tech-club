@@ -54,7 +54,7 @@ export function HighlightsLightbox({ news, version, closeHref }: { news: NewsDoc
             Page highlights
             <span className="adm-title-underscore" aria-hidden="true" />
           </h2>
-          <button type="button" className="adm-lb-close" onClick={close} aria-label="Close without saving">
+          <button type="button" className="adm-lb-close" data-viewing onClick={close} aria-label="Close without saving">
             ×
           </button>
         </header>

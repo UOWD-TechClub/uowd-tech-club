@@ -27,7 +27,7 @@ export function BackToTop() {
   }
 
   return (
-    <button type="button" className="adm-btn adm-to-top" data-shown={shown} inert={!shown} aria-label="Back to top" title="Back to top" onClick={toTop}>
+    <button type="button" className="adm-btn adm-to-top" data-viewing data-shown={shown} inert={!shown} aria-label="Back to top" title="Back to top" onClick={toTop}>
       <ArrowUp aria-hidden="true" />
     </button>
   );

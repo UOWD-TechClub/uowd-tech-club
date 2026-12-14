@@ -96,7 +96,7 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
         {/* The filter on the left, picked from a dropdown; the search, Page
             highlights and + New story on the right. Both submit as one form,
             so a search keeps the filter and the other way round. */}
-        <Form action="/admin/news" className="adm-events-bar" role="search">
+        <Form action="/admin/news" className="adm-events-bar" role="search" data-viewing>
           <FilterSelect
             name="filter"
             label="Show stories"

@@ -384,7 +384,7 @@ export function GalleryManager({ title, initial, version: initialVersion, unpubl
         {/* The view, picked from a dropdown, then the search, stretching to
             + Folder and + Photos. */}
         <form ref={saveForm} id="adm-gallery-save" action={action} className="adm-gb-bar">
-          <select aria-label="Show" className="adm-select adm-filter-select" value={view} onChange={(e) => setView(e.target.value as View)}>
+          <select aria-label="Show" className="adm-select adm-filter-select" data-viewing value={view} onChange={(e) => setView(e.target.value as View)}>
             <option value="layout">All view ({doc.all.length})</option>
             <option value="folders">Folders ({doc.folders.length})</option>
             <option value="photos">Loose photos ({doc.singles.length})</option>
@@ -394,6 +394,7 @@ export function GalleryManager({ title, initial, version: initialVersion, unpubl
             <input
               type="search"
               className="adm-input adm-search-input"
+              data-viewing
               placeholder="Search the gallery"
               aria-label="Search the gallery"
               value={query}
@@ -665,7 +666,7 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
     >
       {selected && (
         <div className="adm-gb-tools" role="toolbar" aria-label={`${tile.title}: tools`} data-align={align}>
-          <button type="button" onClick={onEdit}>
+          <button type="button" data-viewing onClick={onEdit}>
             <Pencil aria-hidden="true" /> Edit
           </button>
           <button type="button" onClick={onReplace}>
@@ -698,6 +699,7 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
             <button
               type="button"
               className="adm-gf-open"
+              data-viewing
               aria-label={`Open the ${tile.title} folder, ${tile.count} photos`}
               onFocus={onSelect}
               onClick={(event) => {
@@ -712,7 +714,7 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
       ) : photoCard ? (
         <div ref={card} className="adm-gp">
           {grip}
-          <button type="button" className="adm-gp-media" aria-label={tile.title} aria-pressed={selected} onClick={onSelect} onDoubleClick={onEdit}>
+          <button type="button" className="adm-gp-media" data-viewing aria-label={tile.title} aria-pressed={selected} onClick={onSelect} onDoubleClick={onEdit}>
             {tile.src && (
               // eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload
               <img src={tile.src} alt="" draggable={false} style={{ objectPosition: tile.position }} />
@@ -730,6 +732,7 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
           <button
             type="button"
             className="adm-gb-media"
+            data-viewing
             aria-label={`${tile.title}${tile.kind === "folder" ? `, folder of ${tile.count} photos` : ""}`}
             aria-pressed={selected}
             data-cropping={cropping || undefined}
@@ -816,7 +819,7 @@ function EditDialog({ heading, onClose, deleteLabel, onDelete, onDone, pending, 
             {heading}
             <span className="adm-title-underscore" aria-hidden="true" />
           </h2>
-          <button type="button" className="adm-lb-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="adm-lb-close" data-viewing onClick={onClose} aria-label="Close">
             ×
           </button>
         </header>

@@ -76,7 +76,7 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
         {/* The filter on the left, picked from a dropdown; the search and
             + New event on the right. Both submit as one form, so a search
             keeps the filter and the other way round. */}
-        <Form action="/admin/events" className="adm-events-bar" role="search">
+        <Form action="/admin/events" className="adm-events-bar" role="search" data-viewing>
           <FilterSelect
             name="filter"
             label="Show events"

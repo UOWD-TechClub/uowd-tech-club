@@ -96,6 +96,7 @@ export function AdminsTabs({
             aria-selected={tab === t.id}
             tabIndex={tab === t.id ? 0 : -1}
             className="adm-tab"
+            data-viewing
             onClick={() => setTab(t.id)}
             onKeyDown={onTabKey}
           >
@@ -114,7 +115,7 @@ export function AdminsTabs({
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 5 5" />
             </svg>
-            <input className="adm-input" type="search" placeholder="Search names, emails and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="adm-input" data-viewing type="search" placeholder="Search names, emails and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         </div>
         <table className="adm-table adm-admins-table">

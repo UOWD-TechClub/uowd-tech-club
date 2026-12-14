@@ -213,7 +213,7 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
       </div>
       <div className="adm-head adm-teams-head">
         <div className="adm-teams-tools">
-          <select className="adm-select adm-teams-filter" aria-label="Show team" value={filter ?? ""} onChange={(e) => setFilter((e.target.value || null) as Filter)}>
+          <select className="adm-select adm-teams-filter" data-viewing aria-label="Show team" value={filter ?? ""} onChange={(e) => setFilter((e.target.value || null) as Filter)}>
             <option value="">All teams ({TEAM_BOARDS.reduce((sum, board) => sum + teamCount(doc, board.key, board.slugs), 0)})</option>
             {TEAM_BOARDS.map((board) => (
               <option key={board.key} value={board.key}>
@@ -222,7 +222,7 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
             ))}
             <option value="executives">Executives ({executiveCount(doc)})</option>
           </select>
-          <input className="adm-input adm-teams-search" type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="adm-input adm-teams-search" data-viewing type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
       </div>
       <FormMessage error={state.error} />
