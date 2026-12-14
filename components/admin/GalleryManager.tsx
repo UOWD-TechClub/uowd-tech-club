@@ -329,7 +329,19 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
 
   return (
     <>
-      <div className="adm-head">{title}</div>
+      {/* The heading, with the save status and Publish on its right. Publish
+          submits the save form in the row below (form="adm-gallery-save"). */}
+      <div className="adm-head">
+        {title}
+        <div className="adm-head-end">
+          <span className="adm-status-text" data-dirty={dirty || undefined}>
+            {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
+          </span>
+          <button type="submit" form="adm-gallery-save" className="adm-btn" disabled={pending || !dirty}>
+            {pending ? "Publishing…" : "Publish"}
+          </button>
+        </div>
+      </div>
       <section aria-label="Gallery items" className="adm-gb">
         <input ref={addFolder} type="file" accept="image/*" multiple className="adm-sr" aria-label="Photos for a new folder" onChange={(e) => e.target.files?.length && newFolder(e.target.files).finally(() => (e.target.value = ""))} />
         <input ref={addPhotos} type="file" accept="image/*" multiple className="adm-sr" aria-label="Loose photos to add" onChange={(e) => e.target.files?.length && newPhotos(e.target.files).finally(() => (e.target.value = ""))} />
@@ -341,9 +353,8 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           </div>
         )}
 
-        {/* The views on the left; the save status, + Folder, + Photos and
-            Publish on the right. */}
-        <form ref={saveForm} action={action} className="adm-gb-bar">
+        {/* The views on the left; + Folder and + Photos on the right. */}
+        <form ref={saveForm} id="adm-gallery-save" action={action} className="adm-gb-bar">
           <nav className="adm-chips" aria-label="Gallery views">
             {(
               [
@@ -360,17 +371,11 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           <div className="adm-head-end">
             <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
             <input type="hidden" name="version" value={version} />
-            <span className="adm-status-text" data-dirty={dirty || undefined}>
-              {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
-            </span>
             <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
               + Folder
             </button>
             <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addPhotos.current?.click()} disabled={Boolean(uploader.progress)}>
               + Photos
-            </button>
-            <button type="submit" className="adm-btn" disabled={pending || !dirty}>
-              {pending ? "Publishing…" : "Publish"}
             </button>
           </div>
         </form>
