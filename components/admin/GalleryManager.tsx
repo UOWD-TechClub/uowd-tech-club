@@ -371,10 +371,10 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           <div className="adm-head-end">
             <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
             <input type="hidden" name="version" value={version} />
-            <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
+            <button type="button" className="adm-btn" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
               + Folder
             </button>
-            <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addPhotos.current?.click()} disabled={Boolean(uploader.progress)}>
+            <button type="button" className="adm-btn" onClick={() => addPhotos.current?.click()} disabled={Boolean(uploader.progress)}>
               + Photos
             </button>
           </div>
