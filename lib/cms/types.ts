@@ -63,7 +63,14 @@ export type GalleryDoc = {
 // --- Teams ----------------------------------------------------------------
 
 /** A member pinned on one of the team boards. Their card art carries their photo. */
-export type BoardPerson = { name: string; role: string; note: string };
+/**
+ * A board member's own card art, drawn in the admin portal on their original
+ * card (components/admin/teamCard.ts): light and dark, each the size of the
+ * original, and the name and role written on them.
+ */
+export type TeamCard = { light: string; dark: string; name: string; role: string };
+
+export type BoardPerson = { name: string; role: string; note: string; card?: TeamCard };
 
 export type Executive = { name: string; role: string };
 

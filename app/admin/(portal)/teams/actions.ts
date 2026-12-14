@@ -5,7 +5,8 @@ import { FormError, type FormState } from "@/lib/admin/forms";
 import { requireRole } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
 import { ContentConflictError, writeContent } from "@/lib/cms/content";
-import { EXECUTIVE_TEAMS, type Executive, type TeamsDoc } from "@/lib/cms/types";
+import { MEDIA_PREFIX } from "@/lib/media";
+import { EXECUTIVE_TEAMS, type Executive, type TeamCard, type TeamsDoc } from "@/lib/cms/types";
 
 type Loose = Record<string, unknown>;
 
@@ -28,6 +29,15 @@ function executives(raw: unknown, team: string): Executive[] {
     }));
 }
 
+/** A member's own card art: both images must be uploads. */
+function cardOf(raw: unknown, name: string): TeamCard | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { light, dark, name: on, role } = raw as Loose;
+  const upload = (src: unknown) => typeof src === "string" && src.startsWith(MEDIA_PREFIX) && src.length < 300;
+  if (!upload(light) || !upload(dark)) throw new FormError(`${name}'s card could not be read. Update it again.`);
+  return { light: String(light), dark: String(dark), name: str(on, `${name}'s card name`, 60), role: str(role, `${name}'s card role`, 60) };
+}
+
 function teamsOf(json: string): TeamsDoc {
   let raw: Loose;
   try {
@@ -43,7 +53,8 @@ function teamsOf(json: string): TeamsDoc {
       Object.keys(DEFAULT_BOARD_PEOPLE).map((key) => {
         const person = people[key] ?? {};
         const name = str(person.name, `A board member's name (${key})`, 60);
-        return [key, { name, role: str(person.role, `${name}'s role`, 60), note: str(person.note, `${name}'s note`, 32) }];
+        const card = cardOf(person.card, name);
+        return [key, { name, role: str(person.role, `${name}'s role`, 60), note: str(person.note, `${name}'s note`, 32), ...(card ? { card } : {}) }];
       }),
     ),
     executives: Object.fromEntries(EXECUTIVE_TEAMS.map((team) => [team, executives(rawExecutives[team], team)])) as TeamsDoc["executives"],

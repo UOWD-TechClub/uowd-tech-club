@@ -19,7 +19,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
 export async function POST(request: Request) {
   const admin = await getAdmin();
   if (!admin) return Response.json({ error: "Sign in again to upload." }, { status: 401 });
-  if (!(["events", "news", "gallery"] as const).some((section) => canEdit(admin.roles, section))) {
+  if (!(["teams", "events", "news", "gallery"] as const).some((section) => canEdit(admin.roles, section))) {
     return Response.json({ error: "You don't have access to upload images." }, { status: 403 });
   }
 

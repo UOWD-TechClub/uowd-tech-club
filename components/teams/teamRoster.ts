@@ -60,7 +60,7 @@ export function withPeople(
   people?: BoardPeople,
 ): Member[] {
   return members.map((member) => {
-    const { name, role, note } = boardPerson(board, member.slug, people);
-    return { ...member, name, role, note: { ...member.note, text: note } };
+    const { name, role, note, card } = boardPerson(board, member.slug, people);
+    return { ...member, name, role, note: { ...member.note, text: note }, ...(card ? { art: { light: card.light, dark: card.dark } } : {}) };
   });
 }

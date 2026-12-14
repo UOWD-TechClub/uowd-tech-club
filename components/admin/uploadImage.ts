@@ -36,9 +36,14 @@ async function resize(file: File): Promise<{ blob: Blob; width: number; height: 
 export async function uploadImage(file: File): Promise<UploadedImage> {
   if (!file.type.startsWith("image/")) throw new Error("That file is not an image.");
   const { blob, width, height } = await resize(file);
+  return uploadBlob(blob, file.name, width, height);
+}
+
+/** An image already made to size (a team card drawn in the browser, say), sent as it is. */
+export async function uploadBlob(blob: Blob, name: string, width: number, height: number): Promise<UploadedImage> {
   const body = new FormData();
-  body.set("file", blob, file.name);
-  body.set("name", file.name);
+  body.set("file", blob, name);
+  body.set("name", name);
   body.set("width", String(width));
   body.set("height", String(height));
   const response = await fetch("/admin/upload", { method: "POST", body });

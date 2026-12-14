@@ -25,6 +25,8 @@ export type Member = {
   name: string;
   role: string;
   slug: string;
+  /** Their own card art from the admin portal, in place of the original (same size). */
+  art?: { light: string; dark: string };
   /** Where the card sits on the board; its art keeps its own frame and scales into it. */
   slot: { x: number; y: number; w: number };
   /**
@@ -100,7 +102,7 @@ export function TeamBoard({ id, heading, board, members, cardDir, cardVersion = 
         {heading}
       </h2>
       <ul className="utc-core-team-cards" style={{ "--board-aspect": `${board.w} / ${board.h}` } as CSSProperties}>
-        {members.map(({ name, role, slug, slot, noteFrame = slot, turn = 0, card, arrow, note, noteSize = 38, phone }) => (
+        {members.map(({ name, role, slug, art, slot, noteFrame = slot, turn = 0, card, arrow, note, noteSize = 38, phone }) => (
           <li
             key={slug}
             className="utc-core-team-member"
@@ -121,7 +123,9 @@ export function TeamBoard({ id, heading, board, members, cardDir, cardVersion = 
             <div className="utc-core-team-card">
               <Image
                 className="theme-light-only"
-                src={`${cardDir}/${slug}-${cardVersion}.avif`}
+                src={art?.light ?? `${cardDir}/${slug}-${cardVersion}.avif`}
+                // Uploads skip the optimizer (lib/media.ts).
+                unoptimized={Boolean(art)}
                 alt={`${name}, ${role}`}
                 width={card.w * 2}
                 height={card.h * 2}
@@ -130,7 +134,8 @@ export function TeamBoard({ id, heading, board, members, cardDir, cardVersion = 
               {/* The same card with neon tape and label, for the dark theme. */}
               <Image
                 className="theme-dark-only"
-                src={`${cardDir}/${slug}-${cardVersion}-dark.avif`}
+                src={art?.dark ?? `${cardDir}/${slug}-${cardVersion}-dark.avif`}
+                unoptimized={Boolean(art)}
                 alt={`${name}, ${role}`}
                 width={card.w * 2}
                 height={card.h * 2}

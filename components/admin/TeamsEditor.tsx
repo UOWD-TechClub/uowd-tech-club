@@ -1,13 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode, useActionState, useEffect, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { saveTeams } from "@/app/admin/(portal)/teams/actions";
-import { TEAM_BOARDS, type TeamBoardKey } from "@/components/teams/teamRoster";
+import { originalCardSrc } from "@/components/teams/cardFrames";
+import { DEFAULT_BOARD_PEOPLE, TEAM_BOARDS, type TeamBoardKey } from "@/components/teams/teamRoster";
 import type { FormState } from "@/lib/admin/forms";
-import { EXECUTIVE_TEAMS, type Executive, type ExecutiveTeam, type TeamsDoc } from "@/lib/cms/types";
+import { EXECUTIVE_TEAMS, type BoardPerson, type Executive, type ExecutiveTeam, type TeamCard, type TeamsDoc } from "@/lib/cms/types";
+import { CARD_FONT_CLASSES, CARD_FONTS } from "./cardFonts";
 import { FormMessage } from "./FormBits";
+import { canvasBlob, drawTeamCard, type CardPhoto, type CardTheme } from "./teamCard";
+import { uploadBlob } from "./uploadImage";
 
 // The Teams editor as a card wall: each board's members as the site shows
 // them (card art, then name, role and note), then the executive lists. A row
@@ -38,18 +42,6 @@ const EXECS_OF: Partial<Record<TeamBoardKey, ExecutiveTeam>> = {
 /** The board whose executives `team` lists. */
 const boardOfExecs = (team: ExecutiveTeam) => (Object.keys(EXECS_OF) as TeamBoardKey[]).find((key) => EXECS_OF[key] === team)!;
 
-/** The card art each board shows on the site (see the board components in components/teams). */
-const CARD_VERSION: Record<TeamBoardKey, string> = {
-  core: "v4",
-  programming: "v5",
-  ai: "v5",
-  cyber: "v5",
-  events: "v5",
-  media: "v6",
-  projects: "v10",
-  research: "v1",
-};
-
 const shortName = (heading: string) => heading.replace(/^The /, "").replace(/ Team$/, "");
 
 /** True when `query` is empty or one of `text` contains it. */
@@ -76,13 +68,304 @@ function teamCount(doc: TeamsDoc, board: TeamBoardKey, slugs: readonly string[])
 const executiveCount = (doc: TeamsDoc) =>
   Object.values(doc.executives).reduce((sum, list) => sum + list.length, 0) + doc.projectGroups.reduce((sum, group) => sum + group.executives.length, 0);
 
-function CardArt({ board, slug, name }: { board: TeamBoardKey; slug: string; name: string }) {
-  const src = `/images/teams/${board}/cards/${slug}-${CARD_VERSION[board]}`;
+const THEMES: CardTheme[] = ["light", "dark"];
+
+const splitKey = (key: string) => key.split(":") as [TeamBoardKey, string];
+
+/** The name and role written on a member's card art: their own card's, or the original's. */
+const cardText = (key: string, person: BoardPerson) => person.card ?? DEFAULT_BOARD_PEOPLE[key];
+
+/** The card art no longer shows the member's name or role: it is redrawn to publish. */
+const needsRedraw = (key: string, person: BoardPerson) => {
+  const text = cardText(key, person);
+  return text.name !== person.name || text.role !== person.role;
+};
+
+/** The art a member's card starts from: their own card, or the original. */
+const cardBase = (key: string, person: BoardPerson | undefined, theme: CardTheme) => {
+  const [board, slug] = splitKey(key);
+  return person?.card?.[theme] ?? originalCardSrc(board, slug, theme);
+};
+
+/** Draws `key`'s card in both themes and uploads the two images. */
+async function makeCard(key: string, name: string, role: string, base: (theme: CardTheme) => string, photo?: CardPhoto | null): Promise<TeamCard> {
+  const [, slug] = splitKey(key);
+  const [light, dark] = await Promise.all(
+    THEMES.map(async (theme) => {
+      const canvas = await drawTeamCard({ key, name, role, theme, fonts: CARD_FONTS, photo, base: base(theme) });
+      return uploadBlob(await canvasBlob(canvas), `${slug}-card-${theme}.webp`, canvas.width, canvas.height);
+    }),
+  );
+  return { light: light.src, dark: dark.src, name, role };
+}
+
+/**
+ * A member's card drawn in the browser as it will be published: `name` and
+ * `role` on the art `base` starts from, with `photo` in its window if given.
+ * Redrawn a moment after each change.
+ */
+function DrawnCard({ cardKey, name, role, theme, base, photo, className }: {
+  cardKey: string;
+  name: string;
+  role: string;
+  theme: CardTheme;
+  base: string;
+  photo?: CardPhoto | null;
+  className?: string;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+  const focusX = photo?.focus?.x;
+  const focusY = photo?.focus?.y;
+  useEffect(() => {
+    let cancelled = false;
+    let made: string | null = null;
+    const timer = setTimeout(async () => {
+      try {
+        const canvas = await drawTeamCard({ key: cardKey, name, role, theme, fonts: CARD_FONTS, base, photo });
+        made = URL.createObjectURL(await canvasBlob(canvas));
+        if (cancelled) URL.revokeObjectURL(made);
+        else setSrc(made);
+      } catch {
+        // The art could not be loaded: the last drawing stays.
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // The photo's image is new only when a photo is picked; its focus moves it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardKey, name, role, theme, base, photo?.image, focusX, focusY]);
+  // Each drawing replaces the last.
+  useEffect(() => () => {
+    if (src) URL.revokeObjectURL(src);
+  }, [src]);
+  // eslint-disable-next-line @next/next/no-img-element -- a drawing made in the browser
+  return src ? <img className={className} src={src} alt={`${name}, ${role}`} /> : null;
+}
+
+/** A member's card on the wall: their art, or, while their name or role is being changed, the card redrawn with it. */
+function CardArt({ cardKey, person }: { cardKey: string; person: BoardPerson }) {
+  if (needsRedraw(cardKey, person)) {
+    return (
+      <span className="adm-teams-art">
+        {THEMES.map((theme) => (
+          <DrawnCard key={theme} cardKey={cardKey} name={person.name} role={person.role} theme={theme} base={cardBase(cardKey, person, theme)} className={`adm-teams-drawn theme-${theme}-only`} />
+        ))}
+      </span>
+    );
+  }
   return (
     <span className="adm-teams-art">
-      <Image className="theme-light-only" src={`${src}.avif`} alt={name} fill sizes="200px" />
-      <Image className="theme-dark-only" src={`${src}-dark.avif`} alt={name} fill sizes="200px" />
+      {THEMES.map((theme) => (
+        <Image
+          key={theme}
+          className={`theme-${theme}-only`}
+          src={cardBase(cardKey, person, theme)}
+          // A member's own card is an upload, which skips the optimizer (lib/media.ts).
+          unoptimized={Boolean(person.card)}
+          alt={person.name}
+          fill
+          sizes="200px"
+        />
+      ))}
     </span>
+  );
+}
+
+/**
+ * The Update member lightbox: pick a board member (executives have no card),
+ * then change their name, role, caption and photo, with their card redrawn
+ * beside the form as it will look. Done puts the changes on the page, to
+ * publish with the rest.
+ */
+function UpdateMember({ doc, onClose, onDone }: {
+  doc: TeamsDoc;
+  onClose: () => void;
+  onDone: (key: string, person: BoardPerson) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const first = `${TEAM_BOARDS[0].key}:${TEAM_BOARDS[0].slugs[0]}`;
+  const [key, setKey] = useState(first);
+  const person = doc.people[key];
+  const [name, setName] = useState(person.name);
+  const [role, setRole] = useState(person.role);
+  const [note, setNote] = useState(person.note);
+  // A new photo, and where in it the card keeps in view (0 to 1).
+  const [photo, setPhoto] = useState<{ image: ImageBitmap; file: string } | null>(null);
+  const [focus, setFocus] = useState({ x: 0.5, y: 0.35 });
+  // Back to the photo the card came with.
+  const [original, setOriginal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const box = dialog.current;
+    if (!box) return;
+    box.setAttribute("closedby", "none");
+    if (!box.open) box.showModal();
+  }, []);
+
+  const choose = (next: string) => {
+    const chosen = doc.people[next];
+    setKey(next);
+    setName(chosen.name);
+    setRole(chosen.role);
+    setNote(chosen.note);
+    setPhoto(null);
+    setOriginal(false);
+    setError(null);
+  };
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError("That file is not an image.");
+    try {
+      setPhoto({ image: await createImageBitmap(file), file: file.name });
+      setFocus({ x: 0.5, y: 0.35 });
+      setOriginal(false);
+      setError(null);
+    } catch {
+      setError("That image could not be opened.");
+    }
+  }
+
+  const base = (theme: CardTheme) => (original ? cardBase(key, undefined, theme) : cardBase(key, person, theme));
+  const cardPhoto: CardPhoto | null = photo ? { image: photo.image, focus } : null;
+
+  async function done() {
+    const next = { name: name.trim(), role: role.trim(), note: note.trim() };
+    if (!next.name || !next.role || !next.note) return setError("Give them a name, a role and a caption.");
+    setBusy(true);
+    setError(null);
+    try {
+      let card = person.card;
+      const defaults = DEFAULT_BOARD_PEOPLE[key];
+      if (photo) card = await makeCard(key, next.name, next.role, base, cardPhoto);
+      else if (original) card = next.name === defaults.name && next.role === defaults.role ? undefined : await makeCard(key, next.name, next.role, base);
+      const updated: BoardPerson = { ...next };
+      if (card) updated.card = card;
+      onDone(key, updated);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The card could not be saved.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className={`adm-lb adm-gb-lb adm-tm-lb ${CARD_FONT_CLASSES}`} aria-labelledby="adm-tm-heading" onCancel={(e) => e.preventDefault()}>
+      <div className="adm-lb-frame adm-gb-lb-frame adm-tm-frame">
+        <header className="adm-lb-head">
+          <h2 id="adm-tm-heading" className="adm-lb-heading">
+            Update member
+            <span className="adm-title-underscore" aria-hidden="true" />
+          </h2>
+          <button type="button" className="adm-lb-close" data-viewing onClick={onClose} aria-label="Close without saving">
+            ×
+          </button>
+        </header>
+        <div className="adm-gb-lb-body adm-tm-body">
+          {/* The card as it will look, light and dark. */}
+          <div className="adm-tm-previews">
+            {THEMES.map((theme) => (
+              <figure key={theme} className="adm-tm-preview" data-theme-preview={theme}>
+                <DrawnCard cardKey={key} name={name || " "} role={role || " "} theme={theme} base={base(theme)} photo={cardPhoto} />
+                <figcaption>{theme === "light" ? "Light" : "Dark"}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="adm-form adm-tm-fields">
+            <label className="adm-field">
+              <span className="adm-label">Member</span>
+              <select className="adm-select" value={key} onChange={(e) => choose(e.target.value)}>
+                {TEAM_BOARDS.map((board) => (
+                  <optgroup key={board.key} label={shortName(board.heading)}>
+                    {board.slugs.map((slug) => (
+                      <option key={slug} value={`${board.key}:${slug}`}>
+                        {doc.people[`${board.key}:${slug}`].name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label className="adm-field">
+              <span className="adm-label adm-required">Name</span>
+              <input className="adm-input" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="adm-field">
+              <span className="adm-label adm-required">Role</span>
+              <input className="adm-input" maxLength={60} value={role} onChange={(e) => setRole(e.target.value)} />
+            </label>
+            <label className="adm-field">
+              <span className="adm-label adm-required">Caption</span>
+              <div className="adm-teams-card-note">
+                <input className="adm-input" maxLength={32} value={note} onChange={(e) => setNote(e.target.value)} />
+                <span className="adm-num">{note.length}/32</span>
+              </div>
+              <span className="adm-hint">The handwritten note beside their card.</span>
+            </label>
+            <div className="adm-field">
+              <span className="adm-label">Photo</span>
+              <div
+                className="adm-tm-photo"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  pick(e.dataTransfer.files[0]);
+                }}
+              >
+                <input ref={fileInput} type="file" accept="image/*" className="adm-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => {
+                  pick(e.target.files?.[0]);
+                  e.target.value = "";
+                }} />
+                <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => fileInput.current?.click()}>
+                  {photo ? "Choose another photo" : "Upload a new photo"}
+                </button>
+                {photo && (
+                  <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setPhoto(null)}>
+                    Keep the current photo
+                  </button>
+                )}
+                {!photo && person.card && !original && (
+                  <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setOriginal(true)}>
+                    Use the original photo
+                  </button>
+                )}
+              </div>
+              <span className="adm-hint">{photo ? photo.file : "Or drop one here. It fills the card's photo window; the tape and frame stay."}</span>
+            </div>
+            {photo && (
+              <div className="adm-field">
+                <span className="adm-label">Photo position</span>
+                <label className="adm-tm-range">
+                  <span>Left to right</span>
+                  <input type="range" min={0} max={100} value={Math.round(focus.x * 100)} onChange={(e) => setFocus((f) => ({ ...f, x: Number(e.target.value) / 100 }))} />
+                </label>
+                <label className="adm-tm-range">
+                  <span>Top to bottom</span>
+                  <input type="range" min={0} max={100} value={Math.round(focus.y * 100)} onChange={(e) => setFocus((f) => ({ ...f, y: Number(e.target.value) / 100 }))} />
+                </label>
+              </div>
+            )}
+          </div>
+        </div>
+        <footer className="adm-gb-lb-foot">
+          <div className="adm-lb-message">
+            <FormMessage error={error ?? undefined} />
+          </div>
+          <div className="adm-lb-actions">
+            <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className="adm-btn" onClick={done} disabled={busy}>
+              {busy ? "Saving…" : "Done"}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </dialog>
   );
 }
 
@@ -149,7 +432,26 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
   const [dirty, setDirty] = useState(false);
   const [filter, setFilter] = useState<Filter>(null);
   const [query, setQuery] = useState("");
+  const [updating, setUpdating] = useState(false);
   const [state, action, pending] = useActionState<FormState & { saved?: number }, FormData>(async (previous, form) => {
+    // A card whose name or role was changed on the wall is redrawn and
+    // uploaded first, so the site's card says what was published.
+    try {
+      const current = JSON.parse(String(form.get("teams"))) as TeamsDoc;
+      const stale = Object.entries(current.people).filter(([key, person]) => needsRedraw(key, person));
+      if (stale.length) {
+        const cards = await Promise.all(
+          stale.map(([key, person]) => makeCard(key, person.name, person.role, (theme) => cardBase(key, person, theme))),
+        );
+        stale.forEach(([key], i) => {
+          current.people[key] = { ...current.people[key], card: cards[i] };
+        });
+        form.set("teams", JSON.stringify(current));
+        setDoc(current);
+      }
+    } catch (problem) {
+      return { error: problem instanceof Error ? problem.message : "The cards could not be redrawn." };
+    }
     const result = await saveTeams(previous, form);
     // The next save must name the version this one made.
     if (result.saved) {
@@ -198,7 +500,8 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
   const showsProjects = showsExecsOf("projects") && (!searching || doc.projectGroups.some((group) => groupMatches(group, query)));
 
   return (
-    <form action={action} className="adm-form">
+    <>
+    <form action={action} className={`adm-form ${CARD_FONT_CLASSES}`}>
       <input type="hidden" name="teams" value={JSON.stringify(doc)} />
       <input type="hidden" name="version" value={version} />
       <div className="adm-head">
@@ -227,6 +530,9 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
             <Search aria-hidden="true" className="adm-search-icon" />
             <input className="adm-input adm-search-input" data-viewing type="search" placeholder="Search names and roles" aria-label="Search names and roles" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
+          <button type="button" className="adm-btn adm-teams-update" onClick={() => setUpdating(true)}>
+            Update member
+          </button>
         </div>
       </div>
       <FormMessage error={state.error} />
@@ -243,7 +549,7 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
                 const person = doc.people[key];
                 return (
                   <li key={key} className="adm-teams-card">
-                    <CardArt board={board.key} slug={slug} name={person.name} />
+                    <CardArt cardKey={key} person={person} />
                     <input className="adm-teams-card-name" aria-label={`${slug}: name`} value={person.name} onChange={(e) => setPerson(key, "name", e.target.value)} />
                     <input className="adm-input" aria-label={`${slug}: role`} value={person.role} onChange={(e) => setPerson(key, "role", e.target.value)} />
                     <div className="adm-teams-card-note">
@@ -282,5 +588,17 @@ export function TeamsEditor({ title, initial, version: initialVersion }: { title
         {boards.length === 0 && execTeams.length === 0 && !showsProjects && <p className="adm-empty">No one matches &ldquo;{query.trim()}&rdquo;</p>}
       </>
     </form>
+    {/* Outside the form, so Enter in its fields doesn't publish. */}
+    {updating && (
+      <UpdateMember
+        doc={doc}
+        onClose={() => setUpdating(false)}
+        onDone={(key, person) => {
+          update((current) => ({ ...current, people: { ...current.people, [key]: person } }));
+          setUpdating(false);
+        }}
+      />
+    )}
+    </>
   );
 }

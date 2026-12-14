@@ -2516,6 +2516,110 @@ a.adm-inbox-row:focus-visible {
   object-fit: contain;
 }
 
+/* A card redrawn in the browser, laid where next/image puts the art. */
+.adm-teams-art > .adm-teams-drawn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Update member, at the right end of the filter and search row. */
+.adm-teams-tools .adm-teams-update {
+  flex: none;
+  min-height: 42px;
+}
+
+/* --- Teams: the Update member lightbox (TeamsEditor.tsx) ---------------------- */
+
+.adm-tm-frame {
+  width: min(100% - 48px, 1040px);
+}
+
+/* The card, light and dark, beside the form. */
+.adm-tm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.adm-tm-previews {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Each card on its board's colour, as on the site. */
+.adm-tm-preview {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 14px 12px;
+  background: #1042d6;
+}
+
+.adm-tm-preview[data-theme-preview="dark"] {
+  background: #0e1417;
+}
+
+.adm-tm-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 120px;
+}
+
+.adm-tm-preview figcaption {
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.adm-tm-fields .adm-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.adm-tm-photo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--adm-line-strong);
+}
+
+.adm-tm-range {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-tm-range input {
+  accent-color: var(--adm-cobalt);
+}
+
+@media (max-width: 760px) {
+  .adm-tm-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-tm-previews {
+    position: static;
+  }
+}
+
 /* Each board as a wall of its cards. */
 .adm-teams-wall {
   padding: 22px 0 26px;
