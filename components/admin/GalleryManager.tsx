@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { Crop, GripHorizontal, Pencil, Repeat2, Trash2 } from "lucide-react";
+import { Crop, GripHorizontal, Pencil, Repeat2, Search, Trash2 } from "lucide-react";
 import { saveGallery } from "@/app/admin/(portal)/gallery/actions";
 import { GALLERY_TILE_SHARES, type GalleryPhoto } from "@/components/gallery/galleryContent";
 import type { FormState } from "@/lib/admin/forms";
@@ -62,6 +62,8 @@ type Tile = {
   count?: number;
   /** Its part of the row's width, as on the Gallery page. */
   share: number;
+  /** What the search looks in: the title and the file names. */
+  search?: string;
 };
 
 type Side = "before" | "after";
@@ -97,6 +99,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const [version, setVersion] = useState(initialVersion);
   const [dirty, setDirty] = useState(false);
   const [view, setView] = useState<View>("layout");
+  const [query, setQuery] = useState("");
   // The tile with the tool bar over it, the one open in the editor, and the
   // one whose focus point is being set.
   const [selected, setSelected] = useState<Selection>(null);
@@ -160,11 +163,11 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     const map = new Map<string, Omit<Tile, "share">>();
     for (const folder of doc.folders) {
       const [cover] = folder.photos;
-      map.set(folder.id, { id: folder.id, kind: "folder", title: folder.title, src: cover?.src, position: cover?.position, width: cover?.width, height: cover?.height, count: folder.photos.length });
+      map.set(folder.id, { id: folder.id, kind: "folder", title: folder.title, src: cover?.src, position: cover?.position, width: cover?.width, height: cover?.height, count: folder.photos.length, search: [folder.title, ...folder.photos.map((p) => p.file)].join(" ").toLowerCase() });
     }
     for (const single of doc.singles) {
       const { photo } = single;
-      map.set(single.id, { id: single.id, kind: "photo", title: photo.event, src: photo.src, position: photo.position, width: photo.width, height: photo.height });
+      map.set(single.id, { id: single.id, kind: "photo", title: photo.event, src: photo.src, position: photo.position, width: photo.width, height: photo.height, search: `${photo.event} ${photo.file}`.toLowerCase() });
     }
     return map;
   }, [doc]);
@@ -282,13 +285,20 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     return out;
   }, [doc.all, tiles]);
 
+  // The search narrows each view. The All view keeps its rows, so the
+  // layout still reads as on the site: rows with no match are hidden and the
+  // other tiles in a matching row are faded.
+  const needle = query.trim().toLowerCase();
+  const matches = (tile: Pick<Tile, "search">) => !needle || Boolean(tile.search?.includes(needle));
   const flat: Tile[] =
     view === "folders"
       ? doc.folders.map((item) => ({ ...tiles.get(item.id)!, share: 1 / 3 }))
       : view === "photos"
         ? doc.singles.map((item) => ({ ...tiles.get(item.id)!, share: 1 / 3 }))
         : [];
-  const outside = [...tiles.values()].filter((tile) => !inAll.has(tile.id)).map((tile) => ({ ...tile, share: 1 / 3 }));
+  const flatShown = flat.map((tile, index) => ({ tile, index })).filter(({ tile }) => matches(tile));
+  const rowsShown = rows.map((row, r) => ({ row, r })).filter(({ row }) => row.some(matches));
+  const outside = [...tiles.values()].filter((tile) => !inAll.has(tile.id) && matches(tile)).map((tile) => ({ ...tile, share: 1 / 3 }));
 
   /** The props every tile shares; `index` is its place in the view's list. */
   const tileProps = (tile: Tile, index: number, total: number, { movable = true } = {}) => ({
@@ -353,21 +363,27 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           </div>
         )}
 
-        {/* The views on the left; + Folder and + Photos on the right. */}
+        {/* The view, picked from a dropdown, then the search, stretching to
+            + Folder and + Photos. */}
         <form ref={saveForm} id="adm-gallery-save" action={action} className="adm-gb-bar">
-          <nav className="adm-chips" aria-label="Gallery views">
-            {(
-              [
-                ["layout", "All view", doc.all.length],
-                ["folders", "Folders", doc.folders.length],
-                ["photos", "Loose photos", doc.singles.length],
-              ] as const
-            ).map(([key, label, count]) => (
-              <button key={key} type="button" className="adm-chip" aria-current={view === key ? "true" : undefined} onClick={() => setView(key)}>
-                {label} <span className="adm-chip-count">{count}</span>
-              </button>
-            ))}
-          </nav>
+          <select aria-label="Show" className="adm-select adm-filter-select" value={view} onChange={(e) => setView(e.target.value as View)}>
+            <option value="layout">All view ({doc.all.length})</option>
+            <option value="folders">Folders ({doc.folders.length})</option>
+            <option value="photos">Loose photos ({doc.singles.length})</option>
+          </select>
+          <div className="adm-search">
+            <Search aria-hidden="true" className="adm-search-icon" />
+            <input
+              type="search"
+              className="adm-input adm-search-input"
+              placeholder="Search the gallery"
+              aria-label="Search the gallery"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              // Enter would submit the form around it, which publishes.
+              onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            />
+          </div>
           <div className="adm-head-end">
             <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
             <input type="hidden" name="version" value={version} />
@@ -382,9 +398,9 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
 
         {view === "layout" ? (
           <>
-            {rows.length ? (
+            {rowsShown.length ? (
               <div className="adm-gb-board">
-                {rows.map((row, r) => (
+                {rowsShown.map(({ row, r }) => (
                   <div key={r} className="adm-gb-row">
                     <span className="adm-gb-row-label">Row {r + 1}</span>
                     <ol className="adm-gb-tiles" start={r * 3 + 1}>
@@ -393,6 +409,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                           key={tile.id}
                           {...tileProps(tile, r * 3 + i, doc.all.length)}
                           align={i === 0 ? "start" : i === row.length - 1 && row.length > 1 ? "end" : "center"}
+                          dimmed={!matches(tile)}
                           size={
                             tile.kind === "photo" ? (
                               <select
@@ -413,7 +430,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                 ))}
               </div>
             ) : (
-              <p className="adm-empty">Nothing in the All view yet.</p>
+              <p className="adm-empty">{needle ? `Nothing in the All view matches “${query.trim()}”.` : "Nothing in the All view yet."}</p>
             )}
 
             <div className="adm-section">
@@ -433,13 +450,13 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                   ))}
                 </ul>
               ) : (
-                <p className="adm-note">Everything is in the All view.</p>
+                <p className="adm-note">{needle ? "Nothing here matches." : "Everything is in the All view."}</p>
               )}
             </div>
           </>
-        ) : flat.length ? (
+        ) : flatShown.length ? (
           <ol className="adm-gb-grid">
-            {flat.map((tile, index) => {
+            {flatShown.map(({ tile, index }) => {
               const category = tile.kind === "folder" ? doc.folders.find((item) => item.id === tile.id)?.category : undefined;
               return (
                 <BoardTile
@@ -456,7 +473,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
             })}
           </ol>
         ) : (
-          <p className="adm-empty">Nothing here yet.</p>
+          <p className="adm-empty">{needle ? `Nothing matches “${query.trim()}”.` : "Nothing here yet."}</p>
         )}
       </section>
 
@@ -516,9 +533,11 @@ type Align = "start" | "center" | "end";
 
 /** A tile on the board. The grip drags it (or moves it with the arrow keys),
  * a click selects it and brings up its tool bar, a double-click edits it. */
-function BoardTile({ tile, align, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
+function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
   tile: Tile;
   align: Align;
+  /** Faded: it does not match the search. */
+  dimmed?: boolean;
   selected: boolean;
   cropping: boolean;
   dragging: boolean;
@@ -557,6 +576,7 @@ function BoardTile({ tile, align, selected, cropping, dragging, drop, movable, f
       data-kind={tile.kind}
       data-selected={selected || undefined}
       data-dragging={dragging || undefined}
+      data-dimmed={dimmed || undefined}
       data-drop={drop}
       style={{ "--share": tile.share } as CSSProperties}
       onDragOver={(event) => {

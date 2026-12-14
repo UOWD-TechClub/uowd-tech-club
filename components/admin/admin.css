@@ -3476,11 +3476,17 @@ html[data-theme="dark"] .adm-lb::backdrop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px 24px;
+  gap: 12px 16px;
   margin-bottom: 26px;
 }
 
-.adm-gb-bar > .adm-chips {
-  margin-bottom: 0;
+/* The search stretches from the dropdown to + Folder. */
+.adm-gb-bar > .adm-search {
+  flex: 1;
+  width: auto;
+  min-width: 220px;
+}
+
+.adm-gb-tile[data-dimmed] {
+  opacity: 0.3;
 }
