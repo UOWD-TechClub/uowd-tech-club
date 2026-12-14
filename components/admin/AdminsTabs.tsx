@@ -27,11 +27,14 @@ function initials(name: string) {
 export function AdminsTabs({
   admins,
   meId,
+  canManage,
   added,
   rolesSaved,
 }: {
   admins: AdminListItem[];
   meId: string;
+  /** The signed-in user is an admin: only they see Roles and Remove. */
+  canManage: boolean;
   added?: string;
   /** The user whose roles were just saved. */
   rolesSaved?: string;
@@ -49,7 +52,9 @@ export function AdminsTabs({
   ];
 
   // Arrow keys, Home and End move between the tabs (the WAI-ARIA tabs pattern).
+  // Only admins can add a user, so only they can move off the list.
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!canManage) return;
     const at = tabs.findIndex((t) => t.id === tab);
     const next =
       event.key === "ArrowRight" ? (at + 1) % tabs.length
@@ -90,7 +95,9 @@ export function AdminsTabs({
             aria-selected={tab === t.id}
             tabIndex={tab === t.id ? 0 : -1}
             className="adm-tab"
-            data-viewing
+            // The list is for looking at; for anyone but an admin, "Add a
+            // user" is a change, so the page's no-access dialog stops it.
+            data-viewing={t.id === "admins" || undefined}
             onClick={() => setTab(t.id)}
             onKeyDown={onTabKey}
           >
@@ -119,9 +126,11 @@ export function AdminsTabs({
               <th>Roles</th>
               <th className="adm-hide-sm">Added</th>
               <th>Last sign-in</th>
-              <th>
-                <span className="adm-sr">Actions</span>
-              </th>
+              {canManage && (
+                <th>
+                  <span className="adm-sr">Actions</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -154,29 +163,31 @@ export function AdminsTabs({
                 </td>
                 <td className="adm-cell-mono adm-hide-sm">{admin.added}</td>
                 <td className="adm-cell-mono">{admin.lastSignIn}</td>
-                <td>
-                  {/* No one changes their own roles or removes themselves. */}
-                  {admin.id !== meId && (
-                    <div className="adm-row-actions adm-admins-actions">
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn-ghost adm-admins-roles"
-                        aria-expanded={editing === admin.id}
-                        onClick={() => setEditing(editing === admin.id ? null : admin.id)}
-                      >
-                        Roles
-                      </button>
-                      <form action={removeAdmin}>
-                        <input type="hidden" name="id" value={admin.id} />
-                        <ConfirmButton label="Remove" className="adm-btn adm-btn-danger adm-admins-remove" confirm={`Remove ${admin.name}? They are signed out straight away.`} />
-                      </form>
-                    </div>
-                  )}
-                </td>
+                {canManage && (
+                  <td>
+                    {/* No one changes their own roles or removes themselves. */}
+                    {admin.id !== meId && (
+                      <div className="adm-row-actions adm-admins-actions">
+                        <button
+                          type="button"
+                          className="adm-btn adm-btn-ghost adm-admins-roles"
+                          aria-expanded={editing === admin.id}
+                          onClick={() => setEditing(editing === admin.id ? null : admin.id)}
+                        >
+                          Roles
+                        </button>
+                        <form action={removeAdmin}>
+                          <input type="hidden" name="id" value={admin.id} />
+                          <ConfirmButton label="Remove" className="adm-btn adm-btn-danger adm-admins-remove" confirm={`Remove ${admin.name}? They are signed out straight away.`} />
+                        </form>
+                      </div>
+                    )}
+                  </td>
+                )}
               </tr>
               {editing === admin.id && (
                 <tr className="adm-roles-row">
-                  <td colSpan={5}>
+                  <td colSpan={canManage ? 5 : 4}>
                     <RolesForm id={admin.id} roles={admin.roles} onCancel={() => setEditing(null)} />
                   </td>
                 </tr>
@@ -185,7 +196,7 @@ export function AdminsTabs({
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={5} className="adm-cell-mono adm-admins-none">
+                <td colSpan={canManage ? 5 : 4} className="adm-cell-mono adm-admins-none">
                   No users match “{query.trim()}”
                 </td>
               </tr>

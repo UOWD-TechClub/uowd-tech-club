@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminsTabs } from "@/components/admin/AdminsTabs";
 import { AdminTitle } from "@/components/admin/Brand";
-import { parseRoles } from "@/lib/auth/roles";
+import { canEdit, parseRoles } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/session";
 import { getDb } from "@/lib/cms/db";
 
@@ -42,7 +42,7 @@ export default async function AdminsPage({ searchParams }: PageProps<"/admin/adm
       </div>
       {/* A new key after adding someone or saving their roles puts the tabs
           back on the list, where that flash message shows, with the forms cleared. */}
-      <AdminsTabs key={`${added ?? ""}|${rolesSaved ?? ""}`} admins={admins} meId={me.id} added={added} rolesSaved={rolesSaved} />
+      <AdminsTabs key={`${added ?? ""}|${rolesSaved ?? ""}`} admins={admins} meId={me.id} canManage={canEdit(me.roles, "admin")} added={added} rolesSaved={rolesSaved} />
     </section>
   );
 }

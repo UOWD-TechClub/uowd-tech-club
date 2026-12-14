@@ -32,6 +32,15 @@ const isTextField = (el: Element) =>
 /** A dropdown, a date or a number: changed by a click or a key, not by typing text. */
 const isPicker = (el: Element) => el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && !isTextField(el) && el.type !== "hidden");
 
+const CONTROLS = "button, input, select, textarea, [contenteditable]";
+
+/** The field or button an event is on, when it is one that changes the page; a label counts as its field. */
+function controlOf(target: EventTarget | null): Element | null {
+  if (!(target instanceof Element) || isFree(target)) return null;
+  const control = target.closest(CONTROLS) ?? target.closest("label")?.control ?? null;
+  return control && !isFree(control) ? control : null;
+}
+
 /** Keys that only move around a page: they never change a field. */
 const MOVING_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"]);
 
@@ -39,8 +48,9 @@ const MOVING_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock
  * Wraps every portal page. On a page that none of the user's roles may
  * change, a dialog says so as the page opens, and once it is closed the page
  * is view-only: it can be read, searched, filtered and its items opened, but
- * any change at all (typing in a field, a dropdown, a toggle, a button that
- * adds, removes or saves something, dragging, dropping or pasting) is stopped
+ * no field or editing button can even be clicked into, and any change at all
+ * (typing in a field, a dropdown, a toggle, a button that adds, removes or
+ * saves something, dragging, dropping or pasting) is stopped
  * in the browser before it happens and the dialog opens again. Controls for
  * looking around are marked with VIEWING; everything else counts as a change.
  * The server refuses such changes on its own as well (requireRole in
@@ -99,18 +109,14 @@ export function AccessGate({ roles, children }: { roles: Role[]; children: React
         onSubmitCapture: (event: SyntheticEvent<HTMLElement>) => {
           if (!isFree(event.target)) stop(event);
         },
-        // Any button (before its "are you sure?"), toggle, file picker,
-        // dropdown or date that is not for looking around.
+        // Any field, button (before its "are you sure?"), toggle, file
+        // picker, dropdown or date that is not for looking around: the press
+        // doesn't focus it or open it, and the click brings up the dialog.
         onClickCapture: (event: SyntheticEvent<HTMLElement>) => {
-          if (isFree(event.target)) return;
-          const control = (event.target as Element).closest("button, input, select");
-          if (control && (control instanceof HTMLButtonElement || isPicker(control))) stop(event);
+          if (controlOf(event.target)) stop(event);
         },
-        // A dropdown or a date picker opens on the press: it stays shut, and
-        // the click that follows brings up the dialog.
         onMouseDownCapture: (event: React.MouseEvent<HTMLElement>) => {
-          const target = event.target as Element;
-          if (!isFree(target) && isPicker(target)) event.preventDefault();
+          if (controlOf(event.target)) event.preventDefault();
         },
         onKeyDownCapture: (event: React.KeyboardEvent<HTMLElement>) => {
           const target = event.target as Element;
