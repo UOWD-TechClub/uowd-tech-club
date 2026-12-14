@@ -2613,11 +2613,11 @@ html[data-theme="dark"] .adm {
 
 .adm-event-editor-title {
   margin: 0;
-  padding: 16px 22px 14px;
+  padding: 12px 20px 10px;
   background: var(--adm-cobalt);
   color: var(--adm-on-accent);
   font-family: var(--font-display);
-  font-size: clamp(30px, 2.5vw, 42px);
+  font-size: clamp(28px, 2.2vw, 36px);
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
@@ -2626,23 +2626,23 @@ html[data-theme="dark"] .adm {
 
 .adm-event-editor-form {
   display: grid;
-  gap: 24px;
-  padding: 20px 16px 22px;
+  gap: 18px;
+  padding: 16px 14px 18px;
 }
 
 .adm-event-group {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .adm-event-group-title {
-  margin: 0 0 4px;
-  padding: 7px 14px 6px;
+  margin: 0 0 2px;
+  padding: 5px 12px 4px;
   border: 1px solid var(--adm-line-strong);
   background: var(--adm-bg);
   color: var(--adm-cobalt);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
   text-transform: uppercase;
@@ -2650,7 +2650,7 @@ html[data-theme="dark"] .adm {
 
 .adm-event-group .adm-field {
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: 5px;
   padding-inline: 2px;
 }
 
@@ -2668,8 +2668,17 @@ html[data-theme="dark"] .adm {
 
 .adm-event-group .adm-input,
 .adm-event-group .adm-select {
-  min-height: 40px;
-  padding-block: 8px;
+  min-height: 36px;
+  padding-block: 6px;
+}
+
+.adm-event-group .adm-textarea {
+  min-height: 84px;
+  padding-block: 7px;
+}
+
+.adm-event-group .adm-hint {
+  margin-top: 4px;
 }
 
 /* Media: the file's name and a Browse button on one row. */
@@ -2695,8 +2704,8 @@ html[data-theme="dark"] .adm {
 
 .adm-image-name img {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   object-fit: cover;
   background: var(--adm-wash);
 }
@@ -2712,7 +2721,7 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-btn.adm-image-browse {
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 16px;
   font-size: 13px;
 }
@@ -2721,8 +2730,8 @@ html[data-theme="dark"] .adm {
 .adm-event-actions {
   display: flex;
   flex-direction: column-reverse;
-  gap: 10px;
-  padding-top: 4px;
+  gap: 8px;
+  padding-top: 2px;
 }
 
 .adm-event-actions .adm-btn {
@@ -2730,9 +2739,9 @@ html[data-theme="dark"] .adm {
 }
 
 .adm-event-actions .adm-btn:not(.adm-btn-ghost) {
-  min-height: 54px;
+  min-height: 48px;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 22px;
   letter-spacing: 0.04em;
 }
 

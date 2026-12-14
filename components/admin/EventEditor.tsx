@@ -93,7 +93,7 @@ export function EventEditor({ event, version, saved, builtIn }: {
             </div>
             <div className="adm-field">
               <span className="adm-label adm-required">What you&apos;ll do</span>
-              <div className="adm-form" style={{ gap: 8 }}>
+              <div className="adm-form" style={{ gap: 6 }}>
                 {[0, 1, 2].map((i) => (
                   <input key={i} aria-label={`Step ${i + 1}`} name={`step${i + 1}`} className="adm-input" required maxLength={120} defaultValue={event?.steps[i]} placeholder={`Step ${i + 1}`} />
                 ))}
