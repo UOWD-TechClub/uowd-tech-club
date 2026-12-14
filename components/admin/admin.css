@@ -2790,6 +2790,37 @@ a.adm-inbox-row:focus-visible {
   background: var(--adm-wash);
 }
 
+/* The box, with the new photo's × at its right, halfway down. */
+.adm-tm-drop-wrap {
+  position: relative;
+  display: grid;
+}
+
+.adm-tm-drop-clear {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  color: var(--adm-cobalt);
+  cursor: pointer;
+}
+
+.adm-tm-drop-clear:hover {
+  background: var(--adm-hover-fill);
+}
+
+.adm-tm-drop-clear:focus-visible {
+  outline: 2px solid var(--adm-blue);
+  outline-offset: 2px;
+}
+
 .adm-tm-photo-links {
   display: flex;
   gap: 16px;

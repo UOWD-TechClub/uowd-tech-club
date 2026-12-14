@@ -359,6 +359,7 @@ function UpdateMember({ doc, onClose, onDone }: {
                 pick(e.target.files?.[0]);
                 e.target.value = "";
               }} />
+              <span className="adm-tm-drop-wrap">
               <button
                 type="button"
                 className="adm-tm-drop"
@@ -378,18 +379,20 @@ function UpdateMember({ doc, onClose, onDone }: {
                 <ImageUp aria-hidden="true" />
                 <span>{photo ? photo.file : "Drop a photo or browse"}</span>
               </button>
-              {(photo || (person.card && !original)) && (
+              {/* Takes the new photo off again: the card keeps the one it has. */}
+              {photo && (
+                <button type="button" className="adm-tm-drop-clear" aria-label="Remove the new photo" title="Remove the new photo" onClick={() => setPhoto(null)}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              )}
+              </span>
+              {!photo && person.card && !original && (
                 <span className="adm-tm-photo-links">
-                  {photo && (
-                    <button type="button" onClick={() => setPhoto(null)}>
-                      Keep the current photo
-                    </button>
-                  )}
-                  {!photo && person.card && !original && (
-                    <button type="button" onClick={() => setOriginal(true)}>
-                      Use the original photo
-                    </button>
-                  )}
+                  <button type="button" onClick={() => setOriginal(true)}>
+                    Use the original photo
+                  </button>
                 </span>
               )}
               <label className="adm-tm-zoom">
