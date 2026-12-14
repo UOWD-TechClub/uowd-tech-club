@@ -101,3 +101,20 @@ export async function deleteEvent(form: FormData) {
   }
   redirect("/admin/events?deleted=1");
 }
+
+/** The events page's Publish: every draft event goes live. */
+export async function publishDrafts() {
+  const admin = await requireAdmin();
+  const { doc, version: current } = await readForAdmin("events");
+  const drafts = doc.filter((event) => event.status === "draft");
+  if (drafts.length) {
+    await writeContent(
+      "events",
+      doc.map((event) => (event.status === "draft" ? { ...event, status: "published" as const } : event)),
+      current,
+      admin.email,
+    );
+    await logActivity(admin.name, "published", drafts.length === 1 ? `event “${drafts[0].title}”` : `${drafts.length} draft events`);
+  }
+  redirect(`/admin/events?published=${drafts.length}`);
+}
