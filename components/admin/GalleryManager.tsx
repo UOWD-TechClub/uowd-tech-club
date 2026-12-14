@@ -64,6 +64,8 @@ type Tile = {
   share: number;
   /** What the search looks in: the title and the file names. */
   search?: string;
+  /** A folder's first three photos, tucked in its folder card. */
+  papers?: { src: string; position?: string }[];
 };
 
 type Side = "before" | "after";
@@ -163,7 +165,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     const map = new Map<string, Omit<Tile, "share">>();
     for (const folder of doc.folders) {
       const [cover] = folder.photos;
-      map.set(folder.id, { id: folder.id, kind: "folder", title: folder.title, src: cover?.src, position: cover?.position, width: cover?.width, height: cover?.height, count: folder.photos.length, search: [folder.title, ...folder.photos.map((p) => p.file)].join(" ").toLowerCase() });
+      map.set(folder.id, { id: folder.id, kind: "folder", title: folder.title, src: cover?.src, position: cover?.position, width: cover?.width, height: cover?.height, count: folder.photos.length, papers: folder.photos.slice(0, 3).map(({ src, position }) => ({ src, position })), search: [folder.title, ...folder.photos.map((p) => p.file)].join(" ").toLowerCase() });
     }
     for (const single of doc.singles) {
       const { photo } = single;
@@ -462,6 +464,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                 <BoardTile
                   key={tile.id}
                   {...tileProps(tile, index, flat.length)}
+                  look="folder"
                   size={
                     <span className="adm-gb-tags">
                       {category && <span className="adm-tag">{CATEGORY_LABELS[category]}</span>}
@@ -533,8 +536,11 @@ type Align = "start" | "center" | "end";
 
 /** A tile on the board. The grip drags it (or moves it with the arrow keys),
  * a click selects it and brings up its tool bar, a double-click edits it. */
-function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
+function BoardTile({ tile, look, align, dimmed, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
   tile: Tile;
+  /** "folder": the folder drawn as on the Gallery page, tabbed, with its
+   * photos tucked in; they slide up out of it on hover. */
+  look?: "folder";
   align: Align;
   /** Faded: it does not match the search. */
   dimmed?: boolean;
@@ -570,9 +576,37 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
     onFocus(`${clamp(((event.clientX - box.left) / box.width) * 100)}% ${clamp(((event.clientY - box.top) / box.height) * 100)}%`);
   };
 
+  const grip = movable && (
+    <button
+      type="button"
+      className="adm-gb-handle"
+      draggable
+      aria-label={`Move ${tile.title}: drag it, or use the arrow keys`}
+      title="Drag to move"
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData(DRAG_TYPE, tile.id);
+        if (card.current) event.dataTransfer.setDragImage(card.current, 24, 24);
+        onDragStart();
+      }}
+      onDragEnd={onDragEnd}
+      onKeyDown={(event) => {
+        const by = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : 0;
+        if (!by || (by === -1 && first) || (by === 1 && last)) return;
+        event.preventDefault();
+        onShift(by);
+      }}
+    >
+      <GripHorizontal aria-hidden="true" />
+    </button>
+  );
+  // A folder card while its focus point is being set shows as a plain tile,
+  // with the whole cover to click on.
+  const folderCard = look === "folder" && tile.kind === "folder" && !cropping;
+
   return (
     <li
-      className="adm-gb-tile"
+      className={folderCard ? "adm-gb-tile adm-gf-tile" : "adm-gb-tile"}
       data-kind={tile.kind}
       data-selected={selected || undefined}
       data-dragging={dragging || undefined}
@@ -608,73 +642,82 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
           </button>
         </div>
       )}
-      <div ref={card} className="adm-gb-card">
-        {movable && (
+      {folderCard ? (
+        // A click selects it, a double-click or Open folder edits it.
+        <div ref={card} className="adm-gf" onClick={onSelect} onDoubleClick={onEdit}>
+          {grip}
+          <span className="adm-gf-back" aria-hidden="true" />
+          <span className="adm-gf-papers" aria-hidden="true">
+            {(tile.papers ?? []).map((paper, index) => (
+              <span key={index} className="adm-gf-paper" data-paper={index}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload */}
+                <img src={paper.src} alt="" draggable={false} style={{ objectPosition: paper.position }} />
+              </span>
+            ))}
+          </span>
+          <span className="adm-gf-front">
+            {size && <span className="adm-gf-tags">{size}</span>}
+            <span className="adm-gf-title">{tile.title}</span>
+            <button
+              type="button"
+              className="adm-gf-open"
+              aria-label={`Open the ${tile.title} folder, ${tile.count} photos`}
+              onFocus={onSelect}
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+            >
+              Open folder
+            </button>
+          </span>
+        </div>
+      ) : (
+        <div ref={card} className="adm-gb-card">
+          {grip}
           <button
             type="button"
-            className="adm-gb-handle"
-            draggable
-            aria-label={`Move ${tile.title}: drag it, or use the arrow keys`}
-            title="Drag to move"
-            onDragStart={(event) => {
-              event.dataTransfer.effectAllowed = "move";
-              event.dataTransfer.setData(DRAG_TYPE, tile.id);
-              if (card.current) event.dataTransfer.setDragImage(card.current, 24, 24);
-              onDragStart();
-            }}
-            onDragEnd={onDragEnd}
-            onKeyDown={(event) => {
-              const by = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : 0;
-              if (!by || (by === -1 && first) || (by === 1 && last)) return;
-              event.preventDefault();
-              onShift(by);
-            }}
+            className="adm-gb-media"
+            aria-label={`${tile.title}${tile.kind === "folder" ? `, folder of ${tile.count} photos` : ""}`}
+            aria-pressed={selected}
+            data-cropping={cropping || undefined}
+            onClick={onSelect}
+            onDoubleClick={onEdit}
           >
-            <GripHorizontal aria-hidden="true" />
+            {tile.kind === "folder" && (
+              <>
+                <span className="adm-gb-sheet" data-sheet="2" aria-hidden="true" />
+                <span className="adm-gb-sheet" data-sheet="1" aria-hidden="true" />
+              </>
+            )}
+            <span className="adm-gb-frame">
+              {cropping ? (
+                <span
+                  className="adm-gb-crop"
+                  style={{ "--ratio": ratio } as CSSProperties}
+                  onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    focusAt(event);
+                  }}
+                  onPointerMove={(event) => event.buttons === 1 && focusAt(event)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload */}
+                  <img src={tile.src} alt="" draggable={false} />
+                  <span className="adm-gb-dot" style={{ left: `${x}%`, top: `${y}%` }} aria-hidden="true" />
+                </span>
+              ) : tile.src ? (
+                // eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload
+                <img src={tile.src} alt="" draggable={false} style={{ objectPosition: tile.position }} />
+              ) : null}
+            </span>
+            {tile.kind === "folder" && <span className="adm-gb-count">{tile.count} photos</span>}
           </button>
-        )}
-        <button
-          type="button"
-          className="adm-gb-media"
-          aria-label={`${tile.title}${tile.kind === "folder" ? `, folder of ${tile.count} photos` : ""}`}
-          aria-pressed={selected}
-          data-cropping={cropping || undefined}
-          onClick={onSelect}
-          onDoubleClick={onEdit}
-        >
-          {tile.kind === "folder" && (
-            <>
-              <span className="adm-gb-sheet" data-sheet="2" aria-hidden="true" />
-              <span className="adm-gb-sheet" data-sheet="1" aria-hidden="true" />
-            </>
-          )}
-          <span className="adm-gb-frame">
-            {cropping ? (
-              <span
-                className="adm-gb-crop"
-                style={{ "--ratio": ratio } as CSSProperties}
-                onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  focusAt(event);
-                }}
-                onPointerMove={(event) => event.buttons === 1 && focusAt(event)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload */}
-                <img src={tile.src} alt="" draggable={false} />
-                <span className="adm-gb-dot" style={{ left: `${x}%`, top: `${y}%` }} aria-hidden="true" />
-              </span>
-            ) : tile.src ? (
-              // eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload
-              <img src={tile.src} alt="" draggable={false} style={{ objectPosition: tile.position }} />
-            ) : null}
-          </span>
-          {tile.kind === "folder" && <span className="adm-gb-count">{tile.count} photos</span>}
-        </button>
-        <div className="adm-gb-foot">
-          <span className="adm-gb-title">{tile.title}</span>
-          {size}
+          <div className="adm-gb-foot">
+            <span className="adm-gb-title">{tile.title}</span>
+            {size}
+          </div>
         </div>
-      </div>
+      )}
     </li>
   );
 }

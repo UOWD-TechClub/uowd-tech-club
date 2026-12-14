@@ -3490,3 +3490,221 @@ html[data-theme="dark"] .adm-lb::backdrop {
 .adm-gb-tile[data-dimmed] {
   opacity: 0.3;
 }
+
+/* --- Folder cards (the gallery's Folders view) -------------------------------
+   The Gallery page's folder (components/gallery/Gallery.css): a tabbed back
+   panel, the first three photos tucked inside, and a front flap with the
+   name and Open folder. On hover the photos slide up out of the folder and
+   the flap tips forward. Sizes are in cqw of the tile, as on the site. */
+.adm-gb-grid:has(> .adm-gf-tile) {
+  row-gap: 52px;
+  padding-top: 18px;
+}
+
+.adm-gf-tile {
+  container-type: inline-size;
+}
+
+.adm-gf {
+  --tab: clamp(14px, 4.6cqw, 20px);
+  --tab-w: 32%;
+  --tab-slant: clamp(12px, 3.9cqw, 18px);
+  --cut: clamp(12px, 4.2cqw, 20px);
+  --peek-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
+  /* How far the cover photo slides up on hover. */
+  --rise: 10cqw;
+  --gf-back: #c3cdfb;
+  --gf-front: #ffffff;
+  --gf-edge: rgb(16 66 214 / 0.16);
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.28;
+  color: var(--adm-cobalt);
+  cursor: pointer;
+  perspective: 70rem;
+  filter: drop-shadow(0 6px 0 var(--gf-edge));
+  transition: filter 0.3s ease;
+}
+
+.adm-gf:hover {
+  filter: drop-shadow(0 10px 0 rgb(4 18 77 / 0.28));
+}
+
+/* Selected: an outline that follows the folder's shape. */
+.adm-gf-tile[data-selected] .adm-gf {
+  filter:
+    drop-shadow(3px 0 0 var(--adm-cobalt))
+    drop-shadow(-3px 0 0 var(--adm-cobalt))
+    drop-shadow(0 3px 0 var(--adm-cobalt))
+    drop-shadow(0 -3px 0 var(--adm-cobalt));
+}
+
+.adm-gf > .adm-gb-handle {
+  top: calc(var(--tab) + 8px);
+  left: 8px;
+  z-index: 6;
+  background: var(--gf-front);
+}
+
+/* The back, with the tab top-left and the site's cut corners. */
+.adm-gf-back {
+  position: absolute;
+  inset: 0;
+  background: var(--gf-back);
+  clip-path: polygon(
+    0 0,
+    var(--tab-w) 0,
+    calc(var(--tab-w) + var(--tab-slant)) var(--tab),
+    calc(100% - var(--cut)) var(--tab),
+    100% calc(var(--tab) + var(--cut)),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+}
+
+.adm-gf-papers {
+  position: absolute;
+  top: calc(var(--tab) + 4.5cqw);
+  left: 16%;
+  width: 68%;
+  aspect-ratio: 16 / 10;
+}
+
+.adm-gf-paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 2px solid #ffffff;
+  background: #0b2a8f;
+  box-shadow: 0 0.35cqw 0 rgb(4 18 77 / 0.22);
+  transition: transform 650ms var(--peek-ease);
+}
+
+.adm-gf-paper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The cover photo on top, the other two fanned behind it. */
+.adm-gf-paper[data-paper="0"] {
+  z-index: 3;
+  transform: rotate(0.5deg);
+}
+
+.adm-gf-paper[data-paper="1"] {
+  z-index: 2;
+  transform: translate(-11%, 2.2cqw) rotate(-3.5deg);
+  transition-delay: 40ms;
+}
+
+.adm-gf-paper[data-paper="2"] {
+  z-index: 1;
+  transform: translate(11%, 3cqw) rotate(3deg);
+  transition-delay: 80ms;
+}
+
+.adm-gf:is(:hover, :focus-within) .adm-gf-paper[data-paper="0"] {
+  transform: translateY(calc(var(--rise) * -1)) rotate(-1deg);
+}
+
+.adm-gf:is(:hover, :focus-within) .adm-gf-paper[data-paper="1"] {
+  transform: translate(-19%, calc(var(--rise) * -0.55)) rotate(-7deg);
+}
+
+.adm-gf:is(:hover, :focus-within) .adm-gf-paper[data-paper="2"] {
+  transform: translate(19%, calc(var(--rise) * -0.45)) rotate(6deg);
+}
+
+/* The front flap, hinged at the bottom, with the name and Open folder. */
+.adm-gf-front {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 58%;
+  padding: var(--cut) 5.4cqw 5.4cqw;
+  background: var(--gf-front);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  transform-origin: 50% 100%;
+  transition: transform 650ms var(--peek-ease);
+}
+
+.adm-gf:is(:hover, :focus-within) .adm-gf-front {
+  transform: rotateX(-14deg);
+}
+
+/* Where it is listed, and "Not in All", in the flap's top-right corner. */
+.adm-gf-tags {
+  position: absolute;
+  top: calc(var(--cut) + 2px);
+  right: 5.4cqw;
+}
+
+.adm-gf-title {
+  font-family: var(--font-display);
+  font-size: clamp(16px, 7.7cqw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* OPEN FOLDER, cut top-right and bottom-left as on the site. */
+.adm-gf-open {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: clamp(30px, 10.4cqw, 40px);
+  margin-top: 4cqw;
+  padding: 0 clamp(18px, 7.5cqw, 30px);
+  border: 0;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: clamp(13px, 5.6cqw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  transition: background-color 0.3s ease;
+}
+
+.adm-gf:hover .adm-gf-open,
+.adm-gf-open:focus-visible {
+  background: var(--adm-blue);
+}
+
+html[data-theme="dark"] .adm-gf {
+  --gf-back: #2b383e;
+  --gf-front: var(--adm-panel);
+  --gf-edge: rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-gf,
+  .adm-gf-paper,
+  .adm-gf-front,
+  .adm-gf-open {
+    transition: none;
+  }
+
+  .adm-gf:is(:hover, :focus-within) .adm-gf-front {
+    transform: none;
+  }
+}
