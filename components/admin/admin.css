@@ -2532,91 +2532,365 @@ a.adm-inbox-row:focus-visible {
 
 /* --- Teams: the Update member lightbox (TeamsEditor.tsx) ---------------------- */
 
+/* The frame is as tall as the window allows and nothing in it scrolls: the
+   card on the left shrinks to the room there is. */
 .adm-tm-frame {
-  width: min(100% - 48px, 1040px);
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 48px, 1080px);
+  height: min(100dvh - 48px, 860px);
 }
 
-/* The card, light and dark, beside the form. */
+.adm-tm-frame > .adm-lb-head {
+  flex: none;
+}
+
 .adm-tm-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 2.6vw, 36px);
+  min-height: 0;
+  padding: clamp(14px, 2.4dvh, 28px) 28px;
 }
 
-.adm-tm-previews {
-  position: sticky;
-  top: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-/* Each card on its board's colour, as on the site. */
-.adm-tm-preview {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 16px 14px 12px;
-  background: #1042d6;
-}
-
-.adm-tm-preview[data-theme-preview="dark"] {
-  background: #0e1417;
-}
-
-.adm-tm-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 120px;
-}
-
-.adm-tm-preview figcaption {
+/* The board: cobalt with its grid, as on the Teams page (dark: the night board). */
+.adm-tm-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1dvh, 10px);
+  min-height: 0;
+  padding: clamp(14px, 3dvh, 32px) 20px clamp(12px, 2dvh, 20px);
+  background-color: #1042d6;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
   color: #ffffff;
+}
+
+.adm-tm-stage[data-theme-preview="dark"] {
+  background-color: #0e1417;
+  background-image:
+    linear-gradient(rgb(213 248 75 / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(213 248 75 / 0.08) 1px, transparent 1px);
+}
+
+/* The card takes whatever height is left. */
+.adm-tm-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.adm-tm-card[data-draggable] {
+  cursor: grab;
+}
+
+.adm-tm-card[data-draggable]:active {
+  cursor: grabbing;
+}
+
+.adm-tm-card-art {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.adm-tm-card-art[hidden] {
+  display: none;
+}
+
+.adm-tm-card-art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* The handwritten caption, with its arrow up to the card. */
+.adm-tm-caption {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--font-card-caption), cursive;
+  font-size: clamp(18px, 2.6dvh, 28px);
+  line-height: 1.1;
+}
+
+.adm-tm-caption svg {
+  width: clamp(26px, 4dvh, 40px);
+  height: clamp(26px, 4dvh, 40px);
+  margin-bottom: 0.4em;
+}
+
+/* Light | Dark */
+.adm-tm-toggle {
+  display: flex;
+  flex: none;
+  border: 1px solid #ffffff;
+}
+
+.adm-tm-toggle button {
+  min-width: 96px;
+  min-height: 32px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.1em;
-  text-align: center;
   text-transform: uppercase;
 }
 
-.adm-tm-fields .adm-field {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+.adm-tm-toggle button + button {
+  border-left: 1px solid #ffffff;
 }
 
-.adm-tm-photo {
+.adm-tm-toggle button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #1042d6;
+}
+
+.adm-tm-stage[data-theme-preview="dark"] .adm-tm-toggle button[aria-pressed="true"] {
+  color: #0e1417;
+}
+
+/* The numbered form. */
+.adm-tm-fields {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
-  border: 1px dashed var(--adm-line-strong);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(8px, 1.4dvh, 16px);
+  min-height: 0;
 }
 
-.adm-tm-range {
+.adm-tm-field {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  gap: clamp(4px, 0.8dvh, 8px);
+}
+
+.adm-tm-label {
+  display: flex;
+  gap: 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.adm-tm-num {
+  color: var(--adm-ink);
+}
+
+.adm-tm-field > .adm-input,
+.adm-tm-field .adm-select,
+.adm-tm-counted .adm-input {
+  min-height: clamp(36px, 4.6dvh, 44px);
+  margin-left: 34px;
+  width: calc(100% - 34px);
+}
+
+/* The member's team, as a tag inside the dropdown. */
+.adm-tm-select {
+  position: relative;
+  display: block;
+}
+
+.adm-tm-select .adm-select {
+  padding-right: 130px;
+}
+
+/* In the open list: each team's heading in the brand blue, its members in ink. */
+.adm-tm-select optgroup {
+  color: var(--adm-cobalt);
+  font-weight: 700;
+}
+
+.adm-tm-select option {
+  color: var(--adm-ink);
+  font-weight: 500;
+}
+
+.adm-tm-team {
+  position: absolute;
+  top: 50%;
+  right: 44px;
+  padding: 2px 10px;
+  background: var(--adm-wash);
+  color: var(--adm-cobalt);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.adm-tm-counted {
+  position: relative;
+  display: block;
+}
+
+.adm-tm-counted .adm-input {
+  padding-right: 64px;
+}
+
+.adm-tm-counted .adm-num {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+}
+
+/* The photo: one dashed box to drop on or click, then zoom. */
+.adm-tm-drop {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  color: var(--adm-muted);
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(64px, 11dvh, 120px);
+  margin-left: 34px;
+  padding: 10px;
+  border: 1.5px dashed var(--adm-line-strong);
+  background: transparent;
+  color: var(--adm-ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.adm-tm-drop svg {
+  width: clamp(26px, 4.4dvh, 42px);
+  height: clamp(26px, 4.4dvh, 42px);
+  color: var(--adm-cobalt);
+}
+
+.adm-tm-drop:hover,
+.adm-tm-drop[data-over] {
+  background: var(--adm-wash);
+}
+
+.adm-tm-photo-links {
+  display: flex;
+  gap: 16px;
+  margin-left: 34px;
+}
+
+.adm-tm-photo-links button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-cobalt);
+  cursor: pointer;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.06em;
+  text-decoration: underline;
   text-transform: uppercase;
 }
 
-.adm-tm-range input {
+.adm-tm-zoom {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-left: 34px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.adm-tm-zoom input {
   accent-color: var(--adm-cobalt);
 }
 
+.adm-tm-zoom input:disabled {
+  opacity: 0.45;
+}
+
+.adm-tm-hint {
+  margin-left: 34px;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Cancel on the left, Done on the right, any message between. */
+.adm-tm-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: clamp(10px, 1.8dvh, 18px) 28px;
+  border-top: 1px solid var(--adm-line-strong);
+}
+
+.adm-tm-foot > .adm-lb-message {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Short windows: the form's spacing and the drop box come in so it still fits. */
+@media (max-height: 700px) and (min-width: 761px) {
+  .adm-tm-fields {
+    gap: 6px;
+  }
+
+  .adm-tm-field {
+    gap: 4px;
+  }
+
+  .adm-tm-label {
+    font-size: 12px;
+  }
+
+  .adm-tm-drop {
+    flex-direction: row;
+    min-height: 52px;
+  }
+
+  .adm-tm-drop svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Phones: the card above the form, and the lightbox scrolls. */
 @media (max-width: 760px) {
+  .adm-tm-frame {
+    height: auto;
+  }
+
   .adm-tm-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .adm-tm-previews {
-    position: static;
+  .adm-tm-card {
+    height: 52vh;
   }
 }
 

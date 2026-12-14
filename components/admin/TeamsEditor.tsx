@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { ImageUp, Search } from "lucide-react";
 import { saveTeams } from "@/app/admin/(portal)/teams/actions";
 import { originalCardSrc } from "@/components/teams/cardFrames";
 import { DEFAULT_BOARD_PEOPLE, TEAM_BOARDS, type TeamBoardKey } from "@/components/teams/teamRoster";
@@ -116,6 +116,7 @@ function DrawnCard({ cardKey, name, role, theme, base, photo, className }: {
   const [src, setSrc] = useState<string | null>(null);
   const focusX = photo?.focus?.x;
   const focusY = photo?.focus?.y;
+  const zoom = photo?.zoom;
   useEffect(() => {
     let cancelled = false;
     let made: string | null = null;
@@ -135,7 +136,7 @@ function DrawnCard({ cardKey, name, role, theme, base, photo, className }: {
     };
     // The photo's image is new only when a photo is picked; its focus moves it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardKey, name, role, theme, base, photo?.image, focusX, focusY]);
+  }, [cardKey, name, role, theme, base, photo?.image, focusX, focusY, zoom]);
   // Each drawing replaces the last.
   useEffect(() => () => {
     if (src) URL.revokeObjectURL(src);
@@ -173,11 +174,15 @@ function CardArt({ cardKey, person }: { cardKey: string; person: BoardPerson }) 
   );
 }
 
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
 /**
- * The Update member lightbox: pick a board member (executives have no card),
- * then change their name, role, caption and photo, with their card redrawn
- * beside the form as it will look. Done puts the changes on the page, to
- * publish with the rest.
+ * The Update member lightbox: the card on its board on the left, as it will
+ * look (light or dark), with the caption beside it; the form on the right.
+ * Pick a board member (executives have no card), change their name, role,
+ * caption and photo; a new photo is zoomed with the slider and moved by
+ * dragging it on the card. It fits the window: nothing scrolls. Done puts
+ * the changes on the page, to publish with the rest.
  */
 function UpdateMember({ doc, onClose, onDone }: {
   doc: TeamsDoc;
@@ -192,13 +197,17 @@ function UpdateMember({ doc, onClose, onDone }: {
   const [name, setName] = useState(person.name);
   const [role, setRole] = useState(person.role);
   const [note, setNote] = useState(person.note);
-  // A new photo, and where in it the card keeps in view (0 to 1).
+  // A new photo, the point of it kept in view (0 to 1) and how far in it is zoomed.
   const [photo, setPhoto] = useState<{ image: ImageBitmap; file: string } | null>(null);
   const [focus, setFocus] = useState({ x: 0.5, y: 0.35 });
+  const [zoom, setZoom] = useState(1);
   // Back to the photo the card came with.
   const [original, setOriginal] = useState(false);
+  const [theme, setTheme] = useState<CardTheme>("light");
+  const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const drag = useRef<{ x: number; y: number; focus: { x: number; y: number }; width: number } | null>(null);
 
   useEffect(() => {
     const box = dialog.current;
@@ -224,6 +233,7 @@ function UpdateMember({ doc, onClose, onDone }: {
     try {
       setPhoto({ image: await createImageBitmap(file), file: file.name });
       setFocus({ x: 0.5, y: 0.35 });
+      setZoom(1);
       setOriginal(false);
       setError(null);
     } catch {
@@ -231,8 +241,9 @@ function UpdateMember({ doc, onClose, onDone }: {
     }
   }
 
-  const base = (theme: CardTheme) => (original ? cardBase(key, undefined, theme) : cardBase(key, person, theme));
-  const cardPhoto: CardPhoto | null = photo ? { image: photo.image, focus } : null;
+  const base = (t: CardTheme) => (original ? cardBase(key, undefined, t) : cardBase(key, person, t));
+  const cardPhoto: CardPhoto | null = photo ? { image: photo.image, focus, zoom } : null;
+  const team = TEAM_BOARDS.find((board) => key.startsWith(`${board.key}:`))!;
 
   async function done() {
     const next = { name: name.trim(), role: role.trim(), note: note.trim() };
@@ -254,8 +265,8 @@ function UpdateMember({ doc, onClose, onDone }: {
   }
 
   return (
-    <dialog ref={dialog} className={`adm-lb adm-gb-lb adm-tm-lb ${CARD_FONT_CLASSES}`} aria-labelledby="adm-tm-heading" onCancel={(e) => e.preventDefault()}>
-      <div className="adm-lb-frame adm-gb-lb-frame adm-tm-frame">
+    <dialog ref={dialog} className={`adm-lb adm-tm-lb ${CARD_FONT_CLASSES}`} aria-labelledby="adm-tm-heading" onCancel={(e) => e.preventDefault()}>
+      <div className="adm-lb-frame adm-tm-frame">
         <header className="adm-lb-head">
           <h2 id="adm-tm-heading" className="adm-lb-heading">
             Update member
@@ -265,104 +276,140 @@ function UpdateMember({ doc, onClose, onDone }: {
             ×
           </button>
         </header>
-        <div className="adm-gb-lb-body adm-tm-body">
-          {/* The card as it will look, light and dark. */}
-          <div className="adm-tm-previews">
-            {THEMES.map((theme) => (
-              <figure key={theme} className="adm-tm-preview" data-theme-preview={theme}>
-                <DrawnCard cardKey={key} name={name || " "} role={role || " "} theme={theme} base={base(theme)} photo={cardPhoto} />
-                <figcaption>{theme === "light" ? "Light" : "Dark"}</figcaption>
-              </figure>
-            ))}
+        <div className="adm-tm-body">
+          {/* The card on its board, as it will look; a new photo is moved by dragging it. */}
+          <div className="adm-tm-stage" data-theme-preview={theme}>
+            <div
+              className="adm-tm-card"
+              data-draggable={photo ? "" : undefined}
+              onPointerDown={(e) => {
+                if (!photo) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const img = e.currentTarget.querySelector("img:not([hidden])");
+                drag.current = { x: e.clientX, y: e.clientY, focus, width: img?.getBoundingClientRect().width || 300 };
+              }}
+              onPointerMove={(e) => {
+                const start = drag.current;
+                if (!start) return;
+                // The photo follows the pointer: dragging right shows more of its left.
+                const span = start.width * 0.9 * zoom;
+                setFocus({ x: clamp01(start.focus.x - (e.clientX - start.x) / span), y: clamp01(start.focus.y - (e.clientY - start.y) / span) });
+              }}
+              onPointerUp={() => (drag.current = null)}
+              onPointerCancel={() => (drag.current = null)}
+            >
+              {THEMES.map((t) => (
+                <span key={t} className="adm-tm-card-art" hidden={t !== theme}>
+                  <DrawnCard cardKey={key} name={name || " "} role={role || " "} theme={t} base={base(t)} photo={cardPhoto} />
+                </span>
+              ))}
+            </div>
+            <p className="adm-tm-caption" aria-label="Caption">
+              <span>{note || "caption"}</span>
+              <svg aria-hidden="true" viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 42c14-2 26-12 32-30" />
+                <path d="M28 14l8-4 3 9" />
+              </svg>
+            </p>
+            <div className="adm-tm-toggle" role="group" aria-label="Show the card">
+              {THEMES.map((t) => (
+                <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>
+                  {t === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="adm-form adm-tm-fields">
-            <label className="adm-field">
-              <span className="adm-label">Member</span>
-              <select className="adm-select" value={key} onChange={(e) => choose(e.target.value)}>
-                {TEAM_BOARDS.map((board) => (
-                  <optgroup key={board.key} label={shortName(board.heading)}>
-                    {board.slugs.map((slug) => (
-                      <option key={slug} value={`${board.key}:${slug}`}>
-                        {doc.people[`${board.key}:${slug}`].name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+
+          <div className="adm-tm-fields">
+            <label className="adm-tm-field">
+              <span className="adm-tm-label"><span className="adm-tm-num">01</span>Member</span>
+              <span className="adm-tm-select">
+                <select className="adm-select" value={key} onChange={(e) => choose(e.target.value)}>
+                  {TEAM_BOARDS.map((board) => (
+                    <optgroup key={board.key} label={shortName(board.heading)}>
+                      {board.slugs.map((slug) => (
+                        <option key={slug} value={`${board.key}:${slug}`}>
+                          {doc.people[`${board.key}:${slug}`].name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <span className="adm-tm-team" aria-hidden="true">{shortName(team.heading)}</span>
+              </span>
             </label>
-            <label className="adm-field">
-              <span className="adm-label adm-required">Name</span>
+            <label className="adm-tm-field">
+              <span className="adm-tm-label"><span className="adm-tm-num">02</span>Name</span>
               <input className="adm-input" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <label className="adm-field">
-              <span className="adm-label adm-required">Role</span>
+            <label className="adm-tm-field">
+              <span className="adm-tm-label"><span className="adm-tm-num">03</span>Role</span>
               <input className="adm-input" maxLength={60} value={role} onChange={(e) => setRole(e.target.value)} />
             </label>
-            <label className="adm-field">
-              <span className="adm-label adm-required">Caption</span>
-              <div className="adm-teams-card-note">
+            <label className="adm-tm-field">
+              <span className="adm-tm-label"><span className="adm-tm-num">04</span>Caption</span>
+              <span className="adm-tm-counted">
                 <input className="adm-input" maxLength={32} value={note} onChange={(e) => setNote(e.target.value)} />
                 <span className="adm-num">{note.length}/32</span>
-              </div>
-              <span className="adm-hint">The handwritten note beside their card.</span>
+              </span>
             </label>
-            <div className="adm-field">
-              <span className="adm-label">Photo</span>
-              <div
-                className="adm-tm-photo"
-                onDragOver={(e) => e.preventDefault()}
+            <div className="adm-tm-field">
+              <span className="adm-tm-label"><span className="adm-tm-num">05</span>Photo</span>
+              <input ref={fileInput} type="file" accept="image/*" className="adm-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }} />
+              <button
+                type="button"
+                className="adm-tm-drop"
+                data-over={over || undefined}
+                onClick={() => fileInput.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
                 onDrop={(e) => {
                   e.preventDefault();
+                  setOver(false);
                   pick(e.dataTransfer.files[0]);
                 }}
               >
-                <input ref={fileInput} type="file" accept="image/*" className="adm-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => {
-                  pick(e.target.files?.[0]);
-                  e.target.value = "";
-                }} />
-                <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => fileInput.current?.click()}>
-                  {photo ? "Choose another photo" : "Upload a new photo"}
-                </button>
-                {photo && (
-                  <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setPhoto(null)}>
-                    Keep the current photo
-                  </button>
-                )}
-                {!photo && person.card && !original && (
-                  <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setOriginal(true)}>
-                    Use the original photo
-                  </button>
-                )}
-              </div>
-              <span className="adm-hint">{photo ? photo.file : "Or drop one here. It fills the card's photo window; the tape and frame stay."}</span>
+                <ImageUp aria-hidden="true" />
+                <span>{photo ? photo.file : "Drop a photo or browse"}</span>
+              </button>
+              {(photo || (person.card && !original)) && (
+                <span className="adm-tm-photo-links">
+                  {photo && (
+                    <button type="button" onClick={() => setPhoto(null)}>
+                      Keep the current photo
+                    </button>
+                  )}
+                  {!photo && person.card && !original && (
+                    <button type="button" onClick={() => setOriginal(true)}>
+                      Use the original photo
+                    </button>
+                  )}
+                </span>
+              )}
+              <label className="adm-tm-zoom">
+                <span>Zoom</span>
+                <input type="range" min={100} max={300} value={Math.round(zoom * 100)} disabled={!photo} onChange={(e) => setZoom(Number(e.target.value) / 100)} />
+              </label>
+              <span className="adm-tm-hint">{photo ? "Drag the photo on the card to position it" : "Upload a photo to zoom and position it"}</span>
             </div>
-            {photo && (
-              <div className="adm-field">
-                <span className="adm-label">Photo position</span>
-                <label className="adm-tm-range">
-                  <span>Left to right</span>
-                  <input type="range" min={0} max={100} value={Math.round(focus.x * 100)} onChange={(e) => setFocus((f) => ({ ...f, x: Number(e.target.value) / 100 }))} />
-                </label>
-                <label className="adm-tm-range">
-                  <span>Top to bottom</span>
-                  <input type="range" min={0} max={100} value={Math.round(focus.y * 100)} onChange={(e) => setFocus((f) => ({ ...f, y: Number(e.target.value) / 100 }))} />
-                </label>
-              </div>
-            )}
           </div>
         </div>
-        <footer className="adm-gb-lb-foot">
+        <footer className="adm-tm-foot">
+          <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
           <div className="adm-lb-message">
             <FormMessage error={error ?? undefined} />
           </div>
-          <div className="adm-lb-actions">
-            <button type="button" className="adm-btn adm-btn-ghost" onClick={onClose} disabled={busy}>
-              Cancel
-            </button>
-            <button type="button" className="adm-btn" onClick={done} disabled={busy}>
-              {busy ? "Saving…" : "Done"}
-            </button>
-          </div>
+          <button type="button" className="adm-btn" onClick={done} disabled={busy}>
+            {busy ? "Saving…" : "Done"}
+          </button>
         </footer>
       </div>
     </dialog>

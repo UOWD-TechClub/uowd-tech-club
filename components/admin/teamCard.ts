@@ -20,6 +20,8 @@ export type CardPhoto = {
   image: CanvasImageSource & { width: number; height: number };
   /** The point of the photo kept in view, 0 to 1 across and down. */
   focus?: { x: number; y: number };
+  /** How far in from filling the window: 1 fills it, 2 shows half as much. */
+  zoom?: number;
 };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -146,7 +148,7 @@ export async function drawTeamCard({ key, name, role, theme, fonts, photo, base 
     const box = { x: photoBox.u0 - pad, y: photoBox.v0 - pad, w: photoW + 2 * pad, h: photoBox.v1 - photoBox.v0 + 2 * pad };
     const fx = photo.focus?.x ?? 0.5;
     const fy = photo.focus?.y ?? 0.35;
-    const cover = Math.max(box.w / photo.image.width, box.h / photo.image.height);
+    const cover = Math.max(box.w / photo.image.width, box.h / photo.image.height) * Math.max(1, photo.zoom ?? 1);
     const dw = photo.image.width * cover;
     const dh = photo.image.height * cover;
     const dx = box.x + Math.min(0, Math.max(box.w - dw, box.w / 2 - fx * dw));
