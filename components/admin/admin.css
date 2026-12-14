@@ -2735,6 +2735,12 @@ html[data-theme="dark"] .adm {
   border-top: 0;
 }
 
+/* Its column headings, larger and close under the bar. */
+.adm-news-table th {
+  padding-top: 0;
+  font-size: 16px;
+}
+
 /* Edit story, at the end of each row of the news table: opens the lightbox. */
 .adm-news-table .adm-news-edit {
   width: 1%;
