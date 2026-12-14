@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackToTop } from "@/components/admin/BackToTop";
 import { AdminTitle } from "@/components/admin/Brand";
 import { TeamsEditor } from "@/components/admin/TeamsEditor";
 import { requireAdmin } from "@/lib/auth/session";
@@ -15,6 +16,7 @@ export default async function AdminTeamsPage() {
   return (
     <>
       <TeamsEditor title={<AdminTitle>Teams</AdminTitle>} initial={doc} version={version} />
+      <BackToTop />
     </>
   );
 }

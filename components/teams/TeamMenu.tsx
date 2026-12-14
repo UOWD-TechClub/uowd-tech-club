@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { UtcMark } from "@/components/brand/UtcMark";
 import { MENU_TEAMS } from "./teamMenuItems";
@@ -17,9 +17,6 @@ function subscribeToScreen(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 const startsClosed = () => window.matchMedia(CLOSED_BY_DEFAULT).matches;
-
-// The back-to-top octagon shows once the page is scrolled this far down.
-const TOP_BUTTON_AFTER = 0.5; // of the screen's height
 
 // Icons on a 24-unit grid, drawn as outlines in the button's ink colour.
 const ICONS: Record<MenuTeamKey, ReactNode> = {
@@ -93,24 +90,6 @@ export function TeamMenu() {
   const [open, setOpen] = useState<boolean | null>(null);
   const closedByDefault = useSyncExternalStore(subscribeToScreen, startsClosed, () => false);
   const isOpen = open ?? !closedByDefault;
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > window.innerHeight * TOP_BUTTON_AFTER);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
-  function backToTop() {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-    if (location.hash) history.pushState(null, "", location.pathname + location.search);
-  }
 
   function jump(event: MouseEvent<HTMLAnchorElement>, target: string) {
     const heading = document.getElementById(target);
@@ -146,21 +125,6 @@ export function TeamMenu() {
         onClick={() => setOpen(!isOpen)}
       >
         <UtcMark className="utc-team-menu__mark" />
-      </button>
-
-      {/* Left of the >_UTC octagon, once the page is scrolled down. */}
-      <button
-        type="button"
-        className="utc-team-menu__team utc-team-menu__top"
-        data-visible={scrolled}
-        inert={!scrolled}
-        aria-label="Back to top"
-        onClick={backToTop}
-      >
-        <svg viewBox="0 0 24 24" className="utc-team-menu__icon" aria-hidden="true">
-          <path d="M12 20V4.5M5 11.5l7-7 7 7" />
-        </svg>
-        <span className="utc-team-menu__tag">Back to top</span>
       </button>
     </nav>
   );
