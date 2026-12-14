@@ -64,6 +64,8 @@ type Tile = {
   share: number;
   /** What the search looks in: the title and the file names. */
   search?: string;
+  /** A loose photo's file name, shown on it as on the site. */
+  file?: string;
   /** A folder's first three photos, tucked in its folder card. */
   papers?: { src: string; position?: string }[];
 };
@@ -169,7 +171,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     }
     for (const single of doc.singles) {
       const { photo } = single;
-      map.set(single.id, { id: single.id, kind: "photo", title: photo.event, src: photo.src, position: photo.position, width: photo.width, height: photo.height, search: `${photo.event} ${photo.file}`.toLowerCase() });
+      map.set(single.id, { id: single.id, kind: "photo", title: photo.event, src: photo.src, position: photo.position, width: photo.width, height: photo.height, file: photo.file, search: `${photo.event} ${photo.file}`.toLowerCase() });
     }
     return map;
   }, [doc]);
@@ -601,10 +603,13 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
   // Every folder is drawn as on the Gallery page: tabbed, with its photos
   // tucked in, which slide up out of it on hover.
   const folderCard = tile.kind === "folder" && !cropping;
+  // And every photo as on the site: the picture edge to edge, its file name
+  // over a cobalt wash at the top.
+  const photoCard = tile.kind === "photo" && !cropping;
 
   return (
     <li
-      className={folderCard ? "adm-gb-tile adm-gf-tile" : "adm-gb-tile"}
+      className={folderCard ? "adm-gb-tile adm-gf-tile" : photoCard ? "adm-gb-tile adm-gp-tile" : "adm-gb-tile"}
       data-kind={tile.kind}
       data-selected={selected || undefined}
       data-dragging={dragging || undefined}
@@ -669,6 +674,21 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
               Open folder
             </button>
           </span>
+        </div>
+      ) : photoCard ? (
+        <div ref={card} className="adm-gp">
+          {grip}
+          <button type="button" className="adm-gp-media" aria-label={tile.title} aria-pressed={selected} onClick={onSelect} onDoubleClick={onEdit}>
+            {tile.src && (
+              // eslint-disable-next-line @next/next/no-img-element -- admin preview of any upload
+              <img src={tile.src} alt="" draggable={false} style={{ objectPosition: tile.position }} />
+            )}
+            <span className="adm-gp-file">{tile.file}</span>
+          </button>
+          <div className="adm-gp-foot">
+            <span className="adm-gp-title">{tile.title}</span>
+            {size}
+          </div>
         </div>
       ) : (
         <div ref={card} className="adm-gb-card">

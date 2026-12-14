@@ -3735,3 +3735,147 @@ html[data-theme="dark"] .adm-gf {
 .adm-gb-tiles .adm-gf-open {
   margin-top: 3cqw;
 }
+
+/* --- Photo cards ----------------------------------------------------------------
+   A loose photo as on the Gallery page: the picture edge to edge in a white
+   edge, its file name over a cobalt wash at the top. On hover it lifts and
+   the picture eases in. The title and the width sit over its foot. */
+.adm-gp-tile {
+  container-type: inline-size;
+}
+
+.adm-gp {
+  position: relative;
+  aspect-ratio: 1.28;
+  overflow: hidden;
+  border: 2px solid #ffffff;
+  background: #0b2a8f;
+  box-shadow: 0 6px 0 rgb(16 66 214 / 0.16);
+  transition:
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-gp:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 0 -10px rgb(4 18 77 / 0.45);
+}
+
+.adm-gp-tile[data-selected] .adm-gp {
+  border-color: var(--adm-cobalt);
+  box-shadow: 0 0 0 1px var(--adm-cobalt), 0 6px 0 rgb(16 66 214 / 0.16);
+}
+
+/* On the board a photo is as tall as its row. */
+.adm-gb-tiles > .adm-gp-tile {
+  display: flex;
+}
+
+.adm-gb-tiles .adm-gp {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: calc(var(--gb-photo) + 74px);
+}
+
+.adm-gp > .adm-gb-handle {
+  z-index: 3;
+}
+
+.adm-gp-media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.adm-gp-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-gp:hover .adm-gp-media img {
+  transform: scale(1.05);
+}
+
+/* The cobalt wash over the top, fading out downwards, so the file name reads
+   over any picture. */
+.adm-gp-media::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 45%;
+  background: linear-gradient(to bottom, rgb(16 66 214 / 0.55), rgb(16 66 214 / 0.22) 45%, rgb(16 66 214 / 0));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-gp-file {
+  position: absolute;
+  top: 14px;
+  left: 50px;
+  z-index: 1;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 1.05vw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 6px rgb(4 12 48 / 0.45);
+}
+
+/* The title and the width, over a dark fade at the foot. */
+.adm-gp-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 34px 12px 12px;
+  background: linear-gradient(to top, rgb(4 12 48 / 0.72), rgb(4 12 48 / 0));
+  pointer-events: none;
+}
+
+.adm-gp-foot > * {
+  pointer-events: auto;
+}
+
+.adm-gp-title {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  pointer-events: none;
+}
+
+.adm-gp-foot .adm-btn-sm,
+.adm-gp-foot .adm-tag {
+  background: var(--adm-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-gp,
+  .adm-gp-media img {
+    transition: none;
+  }
+
+  .adm-gp:hover,
+  .adm-gp:hover .adm-gp-media img {
+    transform: none;
+  }
+}
