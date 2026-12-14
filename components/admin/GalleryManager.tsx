@@ -329,25 +329,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
 
   return (
     <>
-      <form ref={saveForm} action={action} className="adm-head">
-        {title}
-        <div className="adm-head-end">
-          <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
-          <input type="hidden" name="version" value={version} />
-          <span className="adm-status-text" data-dirty={dirty || undefined}>
-            {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
-          </span>
-          <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
-            + Folder
-          </button>
-          <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addPhotos.current?.click()} disabled={Boolean(uploader.progress)}>
-            + Photos
-          </button>
-          <button type="submit" className="adm-btn" disabled={pending || !dirty}>
-            {pending ? "Publishing…" : "Publish"}
-          </button>
-        </div>
-      </form>
+      <div className="adm-head">{title}</div>
       <section aria-label="Gallery items" className="adm-gb">
         <input ref={addFolder} type="file" accept="image/*" multiple className="adm-sr" aria-label="Photos for a new folder" onChange={(e) => e.target.files?.length && newFolder(e.target.files).finally(() => (e.target.value = ""))} />
         <input ref={addPhotos} type="file" accept="image/*" multiple className="adm-sr" aria-label="Loose photos to add" onChange={(e) => e.target.files?.length && newPhotos(e.target.files).finally(() => (e.target.value = ""))} />
@@ -359,19 +341,39 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
           </div>
         )}
 
-        <nav className="adm-chips" aria-label="Gallery views">
-          {(
-            [
-              ["layout", "All view", doc.all.length],
-              ["folders", "Folders", doc.folders.length],
-              ["photos", "Loose photos", doc.singles.length],
-            ] as const
-          ).map(([key, label, count]) => (
-            <button key={key} type="button" className="adm-chip" aria-current={view === key ? "true" : undefined} onClick={() => setView(key)}>
-              {label} <span className="adm-chip-count">{count}</span>
+        {/* The views on the left; the save status, + Folder, + Photos and
+            Publish on the right. */}
+        <form ref={saveForm} action={action} className="adm-gb-bar">
+          <nav className="adm-chips" aria-label="Gallery views">
+            {(
+              [
+                ["layout", "All view", doc.all.length],
+                ["folders", "Folders", doc.folders.length],
+                ["photos", "Loose photos", doc.singles.length],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button key={key} type="button" className="adm-chip" aria-current={view === key ? "true" : undefined} onClick={() => setView(key)}>
+                {label} <span className="adm-chip-count">{count}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="adm-head-end">
+            <input type="hidden" name="gallery" value={JSON.stringify(doc)} />
+            <input type="hidden" name="version" value={version} />
+            <span className="adm-status-text" data-dirty={dirty || undefined}>
+              {dirty ? "● Unsaved changes" : state.saved ? "✓ Published" : "Up to date"}
+            </span>
+            <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addFolder.current?.click()} disabled={Boolean(uploader.progress)}>
+              + Folder
             </button>
-          ))}
-        </nav>
+            <button type="button" className="adm-btn adm-btn-ghost" onClick={() => addPhotos.current?.click()} disabled={Boolean(uploader.progress)}>
+              + Photos
+            </button>
+            <button type="submit" className="adm-btn" disabled={pending || !dirty}>
+              {pending ? "Publishing…" : "Publish"}
+            </button>
+          </div>
+        </form>
 
         {view === "layout" ? (
           <>

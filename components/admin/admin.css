@@ -3470,3 +3470,17 @@ html[data-theme="dark"] .adm-lb::backdrop {
     transform: none;
   }
 }
+
+/* The gallery's views and its save buttons share one row. */
+.adm-gb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 26px;
+}
+
+.adm-gb-bar > .adm-chips {
+  margin-bottom: 0;
+}
