@@ -2741,6 +2741,11 @@ html[data-theme="dark"] .adm {
   font-size: 16px;
 }
 
+/* Every column after Story sits centred, its heading over it. */
+.adm-news-table :is(th, td):not(:first-child) {
+  text-align: center;
+}
+
 /* Edit story, at the end of each row of the news table: opens the lightbox. */
 .adm-news-table .adm-news-edit {
   width: 1%;
