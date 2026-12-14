@@ -191,6 +191,36 @@
   height: auto;
 }
 
+/* Back to top: a team-sized octagon to the left of the >_UTC octagon,
+   centred on the same line. It pops in once the page is scrolled down. */
+.utc-team-menu__top {
+  position: absolute;
+  right: calc(100% + var(--team-gap) * 1.5);
+  bottom: calc((var(--toggle-size) - var(--team-size)) / 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition:
+    opacity 260ms ease,
+    transform 420ms var(--menu-ease),
+    visibility 0s linear 0s;
+}
+
+.utc-team-menu__top[data-visible="false"] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(var(--toggle-size) / 2)) scale(0.5);
+  transition:
+    opacity 200ms ease,
+    transform 320ms var(--menu-ease),
+    visibility 0s linear 320ms;
+}
+
+.utc-team-menu__top:active::before {
+  transform: scale(0.94);
+}
+
 /* Before the page knows the screen size, phones show the menu closed. */
 @media (max-width: 700px) {
   .utc-team-menu {
@@ -216,6 +246,8 @@
 @media (prefers-reduced-motion: reduce) {
   .utc-team-menu__list li,
   .utc-team-menu[data-open="false"] .utc-team-menu__list li,
+  .utc-team-menu__top,
+  .utc-team-menu__top[data-visible="false"],
   .utc-team-menu__team::before,
   .utc-team-menu__toggle::before,
   .utc-team-menu__tag {
