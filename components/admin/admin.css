@@ -1045,7 +1045,7 @@ html[data-theme="dark"] .adm {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 0.66fr)) minmax(0, 1.4fr);
   grid-template-rows: repeat(2, minmax(0, auto));
-  gap: 12px;
+  gap: 16px;
 }
 
 .adm-hero {
@@ -1288,8 +1288,8 @@ html[data-theme="dark"] .adm {
 .adm-bento-bottom {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-  gap: 12px;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
 .adm-bento-bottom > .adm-panel {
@@ -1307,14 +1307,35 @@ html[data-theme="dark"] .adm {
   min-height: 40px;
 }
 
-/* The overview fits one laptop screen: a smaller heading, tighter panels and
-   log rows, and no room left under it to scroll into. */
+/* The overview fits one laptop screen, with no room left under it to scroll
+   into: it fills the screen's height, and the bento's two rows take what the
+   heading and the bottom panels leave (up to a point, on tall screens). */
 .adm-main:has(> .adm-overview) {
-  padding-bottom: 16px;
+  padding-bottom: 20px;
+}
+
+@media (min-width: 1181px) {
+  .adm-overview {
+    display: flex;
+    flex-direction: column;
+    min-height: min(calc(100dvh - 20px), 1180px);
+  }
+
+  .adm-overview > .adm-bento {
+    flex: 1 1 auto;
+  }
 }
 
 .adm-overview .adm-panel {
-  padding: 16px 20px;
+  padding: 20px 24px;
+}
+
+.adm-overview .adm-tile {
+  padding: 18px 20px 14px;
+}
+
+.adm-overview .adm-hero {
+  padding: 26px 24px;
 }
 
 .adm-overview .adm-section-title {
