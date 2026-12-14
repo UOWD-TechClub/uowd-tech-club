@@ -105,18 +105,18 @@ export function AccountForm({ name }: { name: string }) {
         </div>
       </div>
       <div className="adm-field">
-        <label htmlFor="current" className={changingPassword ? "adm-required" : undefined}>Current</label>
+        <label htmlFor="current" className={changingPassword ? "adm-required" : undefined}>Current password</label>
         <input id="current" name="current" type="password" className="adm-input" required={changingPassword} autoComplete="current-password" />
       </div>
       <div className="adm-field">
-        <label htmlFor="next" className={changingPassword ? "adm-required" : undefined}>New</label>
+        <label htmlFor="next" className={changingPassword ? "adm-required" : undefined}>New password</label>
         <div>
           <input id="next" name="next" type="password" className="adm-input" required={changingPassword} minLength={10} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           <p className="adm-hint">Leave empty to keep your password.</p>
         </div>
       </div>
       <div className="adm-field">
-        <label htmlFor="confirm" className={changingPassword ? "adm-required" : undefined}>Again</label>
+        <label htmlFor="confirm" className={changingPassword ? "adm-required" : undefined}>Reconfirm new password</label>
         <input id="confirm" name="confirm" type="password" className="adm-input" required={changingPassword} minLength={10} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </div>
       <div className="adm-actions">
