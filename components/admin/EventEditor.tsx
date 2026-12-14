@@ -33,6 +33,10 @@ export function EventEditor({ event, version, saved, builtIn }: {
           {/* An event keeps its address (/events/<slug>) when renamed; a new
               one gets it from the title. */}
           <input type="hidden" name="slug" value={event?.slug ?? ""} />
+          {/* Not edited here: the poster's wedge colour and the card photo stay
+              as they are (a new event's card photo is its poster). */}
+          <input type="hidden" name="accent" value={event?.accent ?? "#1072eb"} />
+          <input type="hidden" name="image" value={event?.image ?? ""} />
 
           <Group title="Details">
             <div className="adm-field">
@@ -103,11 +107,6 @@ export function EventEditor({ event, version, saved, builtIn }: {
 
           <Group title="Media">
             <ImageField compact name="poster" label="Poster" required={!builtIn} value={event?.poster} fallback={builtIn && event ? `/images/events/posters/${event.slug}.avif` : undefined} />
-            <ImageField compact name="image" label="Card photo" required={!builtIn} value={event?.image} fallback={builtIn && event ? `/images/events/${event.slug}.avif` : undefined} />
-            <div className="adm-field adm-field-color">
-              {field("accent", "Poster colour", true)}
-              <input id="accent" name="accent" type="color" className="adm-input" defaultValue={event?.accent ?? "#1072eb"} />
-            </div>
           </Group>
 
           <div className="adm-event-actions">

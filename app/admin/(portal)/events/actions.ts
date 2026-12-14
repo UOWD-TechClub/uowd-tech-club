@@ -46,8 +46,9 @@ function settleImages(event: ClubEvent, original: string) {
     event.poster ||= `/images/events/posters/${original}.avif`;
   }
   if (!BUILT_IN.has(event.slug) || (original && original !== event.slug)) {
-    if (!event.image) throw new FormError("Upload a card photo for this event.");
     if (!event.poster) throw new FormError("Upload a poster for this event.");
+    // The editor has no card photo field: a new event's card shows its poster.
+    event.image ||= event.poster;
   }
 }
 

@@ -2666,11 +2666,6 @@ html[data-theme="dark"] .adm {
   align-items: center;
 }
 
-.adm-event-group .adm-field-color {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-
 .adm-event-group .adm-input,
 .adm-event-group .adm-select {
   min-height: 40px;
