@@ -2745,16 +2745,6 @@ html[data-theme="dark"] .adm {
   letter-spacing: 0.04em;
 }
 
-.adm-event-state {
-  margin: 0;
-  color: var(--adm-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
 .adm-event-delete {
   margin-top: 24px;
 }

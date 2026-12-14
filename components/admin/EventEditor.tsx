@@ -110,8 +110,7 @@ export function EventEditor({ event, version, saved, builtIn }: {
           </Group>
 
           <div className="adm-event-actions">
-            <PublishButtons publishLabel={event && event.status !== "draft" ? "Save" : "Publish"} />
-            {event && <p className="adm-event-state">Now {event.status === "draft" ? "a draft" : "published"}</p>}
+            <PublishButtons />
           </div>
         </form>
       </div>
