@@ -98,7 +98,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
           <div className="adm-inbox-row adm-inbox-row-head" aria-hidden="true">
             <span className="adm-inbox-from">From</span>
             <span>Topic</span>
-            <span className="adm-inbox-time">Time</span>
+            <span className="adm-inbox-time">Date/time</span>
           </div>
           {messages.length ? (
             <ul aria-label={`${current.label} messages`}>
