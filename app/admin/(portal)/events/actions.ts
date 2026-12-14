@@ -5,7 +5,7 @@ import { EVENTS, EVENT_TOPICS, type ClubEvent } from "@/components/events/eventD
 import { choice, date, FormError, image, link, slug, status, text, version, type FormState } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
 import { logActivity } from "@/lib/cms/activity";
-import { ContentConflictError, readForAdmin, writeContent } from "@/lib/cms/content";
+import { ContentConflictError, publishStaged, readStaged, writeStaged } from "@/lib/cms/content";
 
 function readEvent(form: FormData): ClubEvent {
   const title = text(form, "title", { required: true, label: "Title", max: 80 });
@@ -64,7 +64,9 @@ export async function saveEvent(_previous: FormState, form: FormData): Promise<F
   try {
     const event = readEvent(form);
     settleImages(event, original);
-    const { doc } = await readForAdmin("events");
+    // Done and Save draft save into the admin copy; the page's Publish puts
+    // it on the website.
+    const { doc } = await readStaged("events");
     if (doc.some((other) => other.slug === event.slug && other.slug !== original)) {
       throw new FormError(`Another event already uses the link /events/${event.slug}. Change the slug.`);
     }
@@ -75,8 +77,8 @@ export async function saveEvent(_previous: FormState, form: FormData): Promise<F
     const events = (original ? doc.map((other) => (other.slug === original ? event : other)) : [...doc, event]).sort(
       (a, b) => a.date.localeCompare(b.date),
     );
-    await writeContent("events", events, version(form), admin.email);
-    await logActivity(admin.name, original ? (event.status === "draft" ? "saved draft" : "updated") : "created", `event “${event.title}”`);
+    await writeStaged("events", events, version(form), admin.email);
+    await logActivity(admin.name, original ? (event.status === "draft" ? "saved draft" : "edited") : "created", `event “${event.title}”`);
     saved = event;
   } catch (error) {
     return failure(error);
@@ -88,10 +90,10 @@ export async function saveEvent(_previous: FormState, form: FormData): Promise<F
 export async function deleteEvent(form: FormData) {
   const admin = await requireAdmin();
   const target = String(form.get("slug") ?? "");
-  const { doc, version: current } = await readForAdmin("events");
+  const { doc, version: current } = await readStaged("events");
   const event = doc.find((item) => item.slug === target);
   if (event) {
-    await writeContent(
+    await writeStaged(
       "events",
       doc.filter((item) => item.slug !== target),
       current,
@@ -102,19 +104,16 @@ export async function deleteEvent(form: FormData) {
   redirect("/admin/events?deleted=1");
 }
 
-/** The events page's Publish: every draft event goes live. */
-export async function publishDrafts() {
+/** The events page's Publish: the admin copy of the events goes on the website. */
+export async function publishEvents() {
   const admin = await requireAdmin();
-  const { doc, version: current } = await readForAdmin("events");
-  const drafts = doc.filter((event) => event.status === "draft");
-  if (drafts.length) {
-    await writeContent(
-      "events",
-      doc.map((event) => (event.status === "draft" ? { ...event, status: "published" as const } : event)),
-      current,
-      admin.email,
-    );
-    await logActivity(admin.name, "published", drafts.length === 1 ? `event “${drafts[0].title}”` : `${drafts.length} draft events`);
+  let changed = false;
+  try {
+    changed = await publishStaged("events", admin.email);
+  } catch (error) {
+    if (!(error instanceof ContentConflictError)) throw error;
+    redirect("/admin/events?conflict=1");
   }
-  redirect(`/admin/events?published=${drafts.length}`);
+  if (changed) await logActivity(admin.name, "published", "the events");
+  redirect(changed ? "/admin/events?published=1" : "/admin/events");
 }

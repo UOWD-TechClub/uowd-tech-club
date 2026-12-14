@@ -75,6 +75,10 @@ export async function writeContent<K extends ContentKey>(
   baseVersion: number,
   admin: string,
 ): Promise<number> {
+  return writeRow(key, doc, baseVersion, admin);
+}
+
+async function writeRow(key: string, doc: unknown, baseVersion: number, admin: string): Promise<number> {
   const db = await getDb();
   const now = Date.now();
   const value = JSON.stringify(doc);
@@ -94,6 +98,55 @@ export async function writeContent<K extends ContentKey>(
     .run();
   if (!result.meta.changes) throw new ContentConflictError();
   return baseVersion + 1;
+}
+
+// --- Staged changes ---------------------------------------------------------
+// A section can keep an admin-only working copy beside the live one, in the
+// same table under "<key>:staged". Admins save into it; the website keeps
+// showing the live copy until an admin publishes, which copies the working
+// copy over. The working copy stays afterwards (equal to the live one), so its
+// version keeps counting up and a stale editor still gets a conflict.
+
+const stagedKey = (key: ContentKey) => `${key}:staged`;
+
+export type StagedContent<K extends ContentKey> = StoredContent<K> & {
+  /** The live copy's version, which publishing must name. */
+  liveVersion: number;
+  /** The working copy differs from what the website shows. */
+  pending: boolean;
+};
+
+/** A section's working copy, or its live copy while it has none. `version` is the working copy's (0 if none). */
+export async function readStaged<K extends ContentKey>(key: K): Promise<StagedContent<K>> {
+  const live = await readRow(key, true);
+  const db = await getDb();
+  const row = await db
+    .prepare("SELECT value, version, updated_at, updated_by FROM content WHERE key = ?")
+    .bind(stagedKey(key))
+    .first<ContentRow>();
+  if (!row) return { ...live, version: 0, liveVersion: live.version, pending: false };
+  const doc = JSON.parse(row.value) as ContentDocs[K];
+  return {
+    doc,
+    version: row.version,
+    updatedAt: row.updated_at,
+    updatedBy: row.updated_by,
+    liveVersion: live.version,
+    pending: JSON.stringify(doc) !== JSON.stringify(live.doc),
+  };
+}
+
+/** Saves into a section's working copy only; the website does not change. */
+export async function writeStaged<K extends ContentKey>(key: K, doc: ContentDocs[K], baseVersion: number, admin: string): Promise<number> {
+  return writeRow(stagedKey(key), doc, baseVersion, admin);
+}
+
+/** Puts a section's working copy on the website. Returns whether anything changed. */
+export async function publishStaged<K extends ContentKey>(key: K, admin: string): Promise<boolean> {
+  const staged = await readStaged(key);
+  if (!staged.pending) return false;
+  await writeContent(key, staged.doc, staged.liveVersion, admin);
+  return true;
 }
 
 // --- What the public pages read --------------------------------------------

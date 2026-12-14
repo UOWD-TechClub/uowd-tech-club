@@ -4,13 +4,12 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
 import { EventLightbox } from "@/components/admin/EventLightbox";
-import { ConfirmButton } from "@/components/admin/FormBits";
 import { FilterSelect } from "@/components/admin/FilterSelect";
 import { EVENTS, eventImage, findEvents, formatEventDate } from "@/components/events/eventData";
 import { todayInDubai } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
-import { readForAdmin } from "@/lib/cms/content";
-import { publishDrafts } from "./actions";
+import { readStaged } from "@/lib/cms/content";
+import { publishEvents } from "./actions";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -29,7 +28,8 @@ type Filter = (typeof FILTERS)[number]["key"];
 export default async function AdminEventsPage({ searchParams }: PageProps<"/admin/events">) {
   await requireAdmin();
   const params = await searchParams;
-  const { doc: events, version } = await readForAdmin("events");
+  // The admin copy: what Done and Save draft saved, live or not yet.
+  const { doc: events, version, pending } = await readStaged("events");
   const filter: Filter = FILTERS.some(({ key }) => key === params.filter) ? (params.filter as Filter) : "all";
   const search = typeof params.q === "string" ? params.q.trim() : "";
   const edit = typeof params.edit === "string" ? params.edit : undefined;
@@ -43,7 +43,6 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
   const found = search ? findEvents(events, search, "All") : events;
   const shown = found.filter(matches(filter));
   // ?edit=<slug> opens that event in the lightbox, ?edit=new a blank one.
-  const drafts = events.filter((event) => event.status === "draft").length;
   const editing = edit && edit !== "new" ? events.find((event) => event.slug === edit) : undefined;
   const open = edit === "new" || Boolean(editing);
   const query = (extra: Record<string, string>) =>
@@ -60,32 +59,20 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
           <AdminTitle>
             <span id="events-title">Events</span>
           </AdminTitle>
-          {/* Publish puts every draft event live; each event also saves on
-              its own from the lightbox. */}
-          <form action={publishDrafts} className="adm-head-end">
-            <span className="adm-status-text" data-dirty={drafts || undefined}>
-              {drafts ? `● ${drafts} ${drafts === 1 ? "draft" : "drafts"}` : "Up to date"}
+          {/* Publish puts the admin copy of the events on the website. */}
+          <form action={publishEvents} className="adm-head-end">
+            <span className="adm-status-text" data-dirty={pending || undefined}>
+              {pending ? "● Unpublished changes" : params.published ? "✓ Published" : "Up to date"}
             </span>
-            {drafts ? (
-              <ConfirmButton
-                label="Publish"
-                className="adm-btn"
-                confirm={`Publish ${drafts === 1 ? "the draft event" : `all ${drafts} draft events`}? ${drafts === 1 ? "It goes" : "They go"} on the website straight away.`}
-              />
-            ) : (
-              <button type="submit" className="adm-btn" disabled>
-                Publish
-              </button>
-            )}
+            <button type="submit" className="adm-btn" disabled={!pending}>
+              Publish
+            </button>
           </form>
         </div>
-        {params.deleted && <p className="adm-flash" style={{ marginBottom: 20 }}>Event deleted.</p>}
-        {params.published && Number(params.published) > 0 && (
-          <p className="adm-flash" style={{ marginBottom: 20 }}>
-            {Number(params.published) === 1 ? "Draft published." : `${params.published} drafts published.`} The website shows them now.
-          </p>
-        )}
-        {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Event saved. The website shows the change now.</p>}
+        {params.deleted && <p className="adm-flash" style={{ marginBottom: 20 }}>Event deleted. Press Publish to take it off the website.</p>}
+        {params.published && <p className="adm-flash" style={{ marginBottom: 20 }}>Published. The website shows the events now.</p>}
+        {params.conflict && <p className="adm-error" role="alert" style={{ marginBottom: 20 }}>Someone else changed the live events. Reload, then publish again.</p>}
+        {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Event saved. Press Publish to put it on the website.</p>}
         {/* The filter on the left, picked from a dropdown; the search and
             + New event on the right. Both submit as one form, so a search
             keeps the filter and the other way round. */}

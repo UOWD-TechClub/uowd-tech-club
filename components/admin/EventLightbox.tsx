@@ -256,7 +256,7 @@ export function EventLightbox({ event, version, builtIn, closeHref }: {
           </div>
           <div className="adm-lb-actions">
             {event && <DeleteButton title={event.title} />}
-            <PublishButtons />
+            <PublishButtons publishLabel="Done" />
           </div>
         </footer>
       </form>
@@ -275,7 +275,7 @@ function DeleteButton({ title }: { title: string }) {
       className="adm-btn adm-btn-danger"
       disabled={pending}
       onClick={(e) => {
-        if (!window.confirm(`Delete “${title}”? It comes off the website straight away.`)) e.preventDefault();
+        if (!window.confirm(`Delete “${title}”? It comes off the website when you press Publish.`)) e.preventDefault();
       }}
     >
       Delete
