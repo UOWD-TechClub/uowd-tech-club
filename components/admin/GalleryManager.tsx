@@ -756,43 +756,7 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
 
   return (
     <div className="adm-form">
-      <label className="adm-field">
-        <span className="adm-label adm-required">Title</span>
-        <input
-          className="adm-input"
-          value={folder.title}
-          onChange={(e) => set({ title: e.target.value })}
-          // A new folder takes its path (/gallery/<slug>/) from its title; a
-          // folder already on the site keeps its own, so its links still work.
-          onBlur={() => {
-            if (!folder.id.startsWith("new-folder")) return;
-            const base = slugOf(folder.title);
-            if (!base || base.startsWith("new-folder")) return;
-            let next = base;
-            for (let n = 2; taken(next); n++) next = `${base}-${n}`;
-            if (next !== folder.id) onRename(next);
-          }}
-        />
-      </label>
-      <label className="adm-field">
-        <span className="adm-label adm-required">Listed under</span>
-        <select className="adm-select" value={folder.category} onChange={(e) => set({ category: e.target.value as GalleryCategory })}>
-          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </label>
-      <div className="adm-field">
-        <span className="adm-label adm-required">Dates</span>
-        <div className="adm-row-fields">
-          <input aria-label="Start date" type="date" className="adm-input" value={folder.date} onChange={(e) => set({ date: e.target.value })} />
-          <input aria-label="End date (optional)" type="date" className="adm-input" value={folder.endDate ?? ""} onChange={(e) => set({ endDate: e.target.value || undefined })} />
-        </div>
-      </div>
-      <Text label="Credit" required value={folder.credit} onChange={(credit) => set({ credit })} />
-      <AllToggle on={inAll} onChange={onAll} />
-
-      <div className="adm-section-title" style={{ marginTop: 12 }}>
+      <div className="adm-section-title">
         Photos ({folder.photos.length})
         <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => add.current?.click()} disabled={Boolean(uploading)}>
           {uploading ?? "+ Add photos"}
@@ -869,6 +833,45 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
             <input className="adm-input" aria-label="File name" value={photo.file} onChange={(e) => setPhoto(index, { file: e.target.value })} />
           </div>
         ))}
+      </div>
+
+      {/* The folder's details, under its photos. */}
+      <div className="adm-form" style={{ marginTop: 12 }}>
+        <label className="adm-field">
+          <span className="adm-label adm-required">Title</span>
+          <input
+            className="adm-input"
+            value={folder.title}
+            onChange={(e) => set({ title: e.target.value })}
+            // A new folder takes its path (/gallery/<slug>/) from its title; a
+            // folder already on the site keeps its own, so its links still work.
+            onBlur={() => {
+              if (!folder.id.startsWith("new-folder")) return;
+              const base = slugOf(folder.title);
+              if (!base || base.startsWith("new-folder")) return;
+              let next = base;
+              for (let n = 2; taken(next); n++) next = `${base}-${n}`;
+              if (next !== folder.id) onRename(next);
+            }}
+          />
+        </label>
+        <label className="adm-field">
+          <span className="adm-label adm-required">Listed under</span>
+          <select className="adm-select" value={folder.category} onChange={(e) => set({ category: e.target.value as GalleryCategory })}>
+            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <div className="adm-field">
+          <span className="adm-label adm-required">Dates</span>
+          <div className="adm-row-fields">
+            <input aria-label="Start date" type="date" className="adm-input" value={folder.date} onChange={(e) => set({ date: e.target.value })} />
+            <input aria-label="End date (optional)" type="date" className="adm-input" value={folder.endDate ?? ""} onChange={(e) => set({ endDate: e.target.value || undefined })} />
+          </div>
+        </div>
+        <Text label="Credit" required value={folder.credit} onChange={(credit) => set({ credit })} />
+        <AllToggle on={inAll} onChange={onAll} />
       </div>
     </div>
   );
