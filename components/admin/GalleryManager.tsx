@@ -464,7 +464,6 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
                 <BoardTile
                   key={tile.id}
                   {...tileProps(tile, index, flat.length)}
-                  look="folder"
                   size={
                     <span className="adm-gb-tags">
                       {category && <span className="adm-tag">{CATEGORY_LABELS[category]}</span>}
@@ -536,11 +535,8 @@ type Align = "start" | "center" | "end";
 
 /** A tile on the board. The grip drags it (or moves it with the arrow keys),
  * a click selects it and brings up its tool bar, a double-click edits it. */
-function BoardTile({ tile, look, align, dimmed, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
+function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, movable, first, last, size, onSelect, onEdit, onReplace, onCrop, onFocus, onDelete, onShift, onDragStart, onDragEnd, onOver, onDrop }: {
   tile: Tile;
-  /** "folder": the folder drawn as on the Gallery page, tabbed, with its
-   * photos tucked in; they slide up out of it on hover. */
-  look?: "folder";
   align: Align;
   /** Faded: it does not match the search. */
   dimmed?: boolean;
@@ -602,7 +598,9 @@ function BoardTile({ tile, look, align, dimmed, selected, cropping, dragging, dr
   );
   // A folder card while its focus point is being set shows as a plain tile,
   // with the whole cover to click on.
-  const folderCard = look === "folder" && tile.kind === "folder" && !cropping;
+  // Every folder is drawn as on the Gallery page: tabbed, with its photos
+  // tucked in, which slide up out of it on hover.
+  const folderCard = tile.kind === "folder" && !cropping;
 
   return (
     <li

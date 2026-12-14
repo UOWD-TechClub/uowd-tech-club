@@ -3708,3 +3708,30 @@ html[data-theme="dark"] .adm-gf {
     transform: none;
   }
 }
+
+/* On the All view's board a folder is as tall as the photos beside it, as
+   on the site, rather than keeping its own shape. */
+.adm-gb-tiles > .adm-gf-tile {
+  display: flex;
+}
+
+.adm-gb-tiles .adm-gf {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: calc(var(--gb-photo) + 74px);
+}
+
+/* The board's rows are shorter than the site's for their width, so the flap
+   sits lower to leave the tucked photos in view. */
+.adm-gb-tiles .adm-gf-front {
+  height: 50%;
+  padding-bottom: 4.4cqw;
+}
+
+.adm-gb-tiles .adm-gf-title {
+  font-size: clamp(15px, 6.6cqw, 26px);
+}
+
+.adm-gb-tiles .adm-gf-open {
+  margin-top: 3cqw;
+}
