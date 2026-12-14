@@ -1833,10 +1833,12 @@ a.adm-inbox-row:focus-visible {
   text-transform: uppercase;
 }
 
+/* The values keep to the pane's right edge, across from their labels. */
 .adm-inbox-meta dd {
   margin: 0;
   font-size: 15px;
   overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .adm-inbox-meta a {
@@ -1913,6 +1915,10 @@ a.adm-inbox-row:focus-visible {
   .adm-inbox-meta {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+
+  .adm-inbox-meta dd {
+    text-align: left;
   }
 
   .adm-inbox-meta dd + dt {
