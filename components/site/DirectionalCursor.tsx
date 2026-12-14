@@ -24,7 +24,11 @@ const DRAG_THRESHOLD = 4;
 //   data-pressed   a mouse button is held down
 //   data-dragging  the held pointer has moved past DRAG_THRESHOLD
 //   data-click     alternates "a"/"b" on every press to replay the ripple
-export function DirectionalCursor() {
+//
+// `aboveDialogs` (the admin portal, whose editors are modal dialogs): a modal
+// dialog sits in the browser's top layer, over any z-index, so the cursor
+// goes there too, as a popover, and is raised again whenever a dialog opens.
+export function DirectionalCursor({ aboveDialogs = false }: { aboveDialogs?: boolean }) {
   const cursorRef = useRef<HTMLDivElement>(null);
   const shapeRef = useRef<HTMLSpanElement>(null);
 
@@ -154,6 +158,18 @@ export function DirectionalCursor() {
       if (event.key === "Tab") hide();
     }
 
+    // The top layer stacks in the order things enter it: showing the popover
+    // again puts it over a dialog that has just opened.
+    const canRaise = aboveDialogs && typeof cursor.showPopover === "function";
+    function raise() {
+      if (!canRaise) return;
+      if (cursor!.matches(":popover-open")) cursor!.hidePopover();
+      cursor!.showPopover();
+    }
+    raise();
+    const dialogs = canRaise ? new MutationObserver(raise) : null;
+    dialogs?.observe(document.body, { subtree: true, attributeFilter: ["open"] });
+
     pointer.addEventListener("change", hide);
     reducedMotion.addEventListener("change", hide);
     window.addEventListener("pointermove", move, { passive: true });
@@ -169,6 +185,8 @@ export function DirectionalCursor() {
 
     return () => {
       hide();
+      dialogs?.disconnect();
+      if (canRaise && cursor.matches(":popover-open")) cursor.hidePopover();
       pointer.removeEventListener("change", hide);
       reducedMotion.removeEventListener("change", hide);
       window.removeEventListener("pointermove", move);
@@ -182,10 +200,10 @@ export function DirectionalCursor() {
       document.removeEventListener("scroll", refreshTarget, true);
       document.removeEventListener("keydown", keyboard);
     };
-  }, []);
+  }, [aboveDialogs]);
 
   return (
-    <div className="directional-cursor" ref={cursorRef} aria-hidden="true">
+    <div className="directional-cursor" ref={cursorRef} aria-hidden="true" popover={aboveDialogs ? "manual" : undefined}>
       <span className="directional-cursor__ring" />
       <span className="directional-cursor__ripple" />
       <span className="directional-cursor__shape" ref={shapeRef}>

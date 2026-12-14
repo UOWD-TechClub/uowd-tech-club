@@ -726,6 +726,8 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
               {cropping ? (
                 <span
                   className="adm-gb-crop"
+                  // Dragging sets the focus point: the cursor shows its grab ring.
+                  data-cursor="grab"
                   style={{ "--ratio": ratio } as CSSProperties}
                   onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);

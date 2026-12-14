@@ -19,6 +19,17 @@
   will-change: transform;
 }
 
+/* As a popover (over the admin portal's dialogs), without the browser's
+   popover box: no margin, border, background or clipping. */
+.directional-cursor[popover] {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
 .directional-cursor__shape {
   position: absolute;
   left: -18px;
