@@ -2427,10 +2427,33 @@ html[data-theme="dark"] .adm {
   text-transform: uppercase;
 }
 
-/* The filter chips sit on a rule, with the tickets below it. */
-.adm-events-chips {
+/* Under the heading, on a rule: the filter dropdown on the left, the search
+   and + New event on the right. */
+.adm-events-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 16px;
+  margin-bottom: 26px;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--adm-line-strong);
+}
+
+.adm-events-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.adm-select.adm-filter-select {
+  width: auto;
+  min-width: 210px;
+  min-height: 42px;
+  cursor: pointer;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 .adm-tickets {
@@ -2907,8 +2930,14 @@ html:has(.adm-lb[open]) {
 }
 
 @media (max-width: 760px) {
-  .adm-search {
+  .adm-search,
+  .adm-events-bar-end,
+  .adm-select.adm-filter-select {
     width: 100%;
+  }
+
+  .adm-events-bar-end .adm-btn {
+    flex: 1;
   }
 
   .adm-lb-frame {

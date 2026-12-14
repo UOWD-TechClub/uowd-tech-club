@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
 import { EventLightbox } from "@/components/admin/EventLightbox";
+import { FilterSelect } from "@/components/admin/FilterSelect";
 import { EVENTS, eventImage, findEvents, formatEventDate } from "@/components/events/eventData";
 import { todayInDubai } from "@/lib/admin/forms";
 import { requireAdmin } from "@/lib/auth/session";
@@ -56,26 +57,29 @@ export default async function AdminEventsPage({ searchParams }: PageProps<"/admi
           <AdminTitle>
             <span id="events-title">Events</span>
           </AdminTitle>
-          <div className="adm-head-end">
-            <Form action="/admin/events" className="adm-search" role="search">
-              {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+        </div>
+        {params.deleted && <p className="adm-flash" style={{ marginBottom: 20 }}>Event deleted.</p>}
+        {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Event saved. The website shows the change now.</p>}
+        {/* The filter on the left, picked from a dropdown; the search and
+            + New event on the right. Both submit as one form, so a search
+            keeps the filter and the other way round. */}
+        <Form action="/admin/events" className="adm-events-bar" role="search">
+          <FilterSelect
+            name="filter"
+            label="Show events"
+            value={filter}
+            options={FILTERS.map(({ key, label }) => ({ value: key, label: `${label} (${found.filter(matches(key)).length})` }))}
+          />
+          <div className="adm-events-bar-end">
+            <div className="adm-search">
               <Search aria-hidden="true" className="adm-search-icon" />
               <input type="search" name="q" className="adm-input adm-search-input" defaultValue={search} placeholder="Search events" aria-label="Search events" />
-            </Form>
+            </div>
             <Link href={`/admin/events?${query({ edit: "new" })}`} scroll={false} className="adm-btn">
               + New event
             </Link>
           </div>
-        </div>
-        {params.deleted && <p className="adm-flash" style={{ marginBottom: 20 }}>Event deleted.</p>}
-        {params.saved && <p className="adm-flash" style={{ marginBottom: 20 }}>Event saved. The website shows the change now.</p>}
-        <nav className="adm-chips adm-events-chips" aria-label="Filter events">
-          {FILTERS.map(({ key, label }) => (
-            <Link key={key} href={filterHref(key)} className="adm-chip" aria-current={filter === key ? "true" : undefined}>
-              {label} <span className="adm-chip-count">{found.filter(matches(key)).length}</span>
-            </Link>
-          ))}
-        </nav>
+        </Form>
 
         {shown.length ? (
           <ul className="adm-tickets">
