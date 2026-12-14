@@ -70,17 +70,14 @@ type Tile = {
   papers?: { src: string; position?: string }[];
 };
 
-type Side = "before" | "after";
-
-/** Moves `from` to just before or after `to`. */
-function reorder<T>(list: T[], idOf: (item: T) => string, from: string, to: string, side: Side): T[] {
-  const moving = list.find((item) => idOf(item) === from);
-  if (!moving || from === to) return list;
-  const rest = list.filter((item) => idOf(item) !== from);
-  const at = rest.findIndex((item) => idOf(item) === to);
-  if (at < 0) return list;
-  rest.splice(side === "after" ? at + 1 : at, 0, moving);
-  return rest;
+/** Swaps two items: a dragged tile and the one it is dropped on trade places. */
+function swap<T>(list: T[], idOf: (item: T) => string, a: string, b: string): T[] {
+  const i = list.findIndex((item) => idOf(item) === a);
+  const j = list.findIndex((item) => idOf(item) === b);
+  if (i < 0 || j < 0 || i === j) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
 }
 
 const KEYWORDS: Record<string, number> = { left: 0, top: 0, center: 50, right: 100, bottom: 100 };
@@ -110,7 +107,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const [editing, setEditing] = useState<Selection>(null);
   const [cropping, setCropping] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
-  const [over, setOver] = useState<{ id: string; side: Side } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const closeOnPublish = useRef(false);
   const saveForm = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<FormState & { saved?: number }, FormData>(async (previous, form) => {
@@ -213,14 +210,15 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
   const confirmRemove = (tile: Pick<Tile, "id" | "kind" | "title">) =>
     window.confirm(`Delete the ${tile.kind === "folder" ? "folder" : "photo"} “${tile.title}”? (It is gone from the site once you publish.)`) && remove(tile.id);
 
-  // Drag-and-drop and the arrow keys reorder whichever list the view shows.
-  const reorderView = (from: string, to: string, side: Side) =>
+  // Drag-and-drop swaps two tiles, and the arrow keys move one along, in
+  // whichever list the view shows.
+  const swapView = (from: string, to: string) =>
     update((current) =>
       view === "layout"
-        ? { ...current, all: reorder(current.all, (tile) => tile.id, from, to, side) }
+        ? { ...current, all: swap(current.all, (tile) => tile.id, from, to) }
         : view === "folders"
-          ? { ...current, folders: reorder(current.folders, (item) => item.id, from, to, side) }
-          : { ...current, singles: reorder(current.singles, (item) => item.id, from, to, side) },
+          ? { ...current, folders: swap(current.folders, (item) => item.id, from, to) }
+          : { ...current, singles: swap(current.singles, (item) => item.id, from, to) },
     );
   const shift = (index: number, by: -1 | 1) =>
     update((current) =>
@@ -311,7 +309,7 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
     selected: selected?.id === tile.id,
     cropping: cropping === tile.id,
     dragging: dragging === tile.id,
-    drop: movable && dragging && dragging !== tile.id && over?.id === tile.id ? over.side : undefined,
+    drop: Boolean(movable && dragging && dragging !== tile.id && over === tile.id),
     movable,
     first: index === 0,
     last: index === total - 1,
@@ -333,9 +331,9 @@ export function GalleryManager({ title, initial, version: initialVersion }: { ti
       setDragging(null);
       setOver(null);
     },
-    onOver: (side: Side) => dragging && (over?.id !== tile.id || over.side !== side) && setOver({ id: tile.id, side }),
+    onOver: () => dragging && over !== tile.id && setOver(tile.id),
     onDrop: () => {
-      if (dragging && over) reorderView(dragging, over.id, over.side);
+      if (dragging && over) swapView(dragging, over);
       setDragging(null);
       setOver(null);
     },
@@ -545,7 +543,8 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
   selected: boolean;
   cropping: boolean;
   dragging: boolean;
-  drop?: Side;
+  /** A tile is being dragged over this one: dropping it swaps the two. */
+  drop: boolean;
   movable: boolean;
   first: boolean;
   last: boolean;
@@ -560,7 +559,7 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
   onShift: (by: -1 | 1) => void;
   onDragStart: () => void;
   onDragEnd: () => void;
-  onOver: (side: Side) => void;
+  onOver: () => void;
   onDrop: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
@@ -614,14 +613,13 @@ function BoardTile({ tile, align, dimmed, selected, cropping, dragging, drop, mo
       data-selected={selected || undefined}
       data-dragging={dragging || undefined}
       data-dimmed={dimmed || undefined}
-      data-drop={drop}
+      data-drop={drop || undefined}
       style={{ "--share": tile.share } as CSSProperties}
       onDragOver={(event) => {
         if (!movable || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
-        const box = event.currentTarget.getBoundingClientRect();
-        onOver(event.clientX < box.left + box.width / 2 ? "before" : "after");
+        onOver();
       }}
       onDrop={(event) => {
         if (!movable || !event.dataTransfer.types.includes(DRAG_TYPE)) return;
@@ -837,7 +835,7 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
 }) {
   const add = useRef<HTMLInputElement>(null);
   const [draggingPhoto, setDraggingPhoto] = useState<number | null>(null);
-  const [overPhoto, setOverPhoto] = useState<{ index: number; side: Side } | null>(null);
+  const [overPhoto, setOverPhoto] = useState<number | null>(null);
   const set = (patch: Partial<GalleryFolderRecord>) => onChange((current) => ({ ...current, ...patch }));
   const setPhoto = (index: number, patch: Partial<FolderPhoto>) =>
     onChange((current) => ({ ...current, photos: current.photos.map((photo, i) => (i === index ? { ...photo, ...patch } : photo)) }));
@@ -871,23 +869,19 @@ function FolderEditor({ folder, taken, inAll, onChange, onRename, onAll, upload,
             key={`${photo.src}-${index}`}
             className="adm-photo"
             data-dragging={draggingPhoto === index || undefined}
-            data-drop={draggingPhoto !== null && draggingPhoto !== index && overPhoto?.index === index ? overPhoto.side : undefined}
+            data-drop={(draggingPhoto !== null && draggingPhoto !== index && overPhoto === index) || undefined}
             onDragOver={(event) => {
               if (draggingPhoto === null || !event.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
               event.preventDefault();
               event.dataTransfer.dropEffect = "move";
-              const box = event.currentTarget.getBoundingClientRect();
-              const side: Side = event.clientX < box.left + box.width / 2 ? "before" : "after";
-              if (overPhoto?.index !== index || overPhoto.side !== side) setOverPhoto({ index, side });
+              if (overPhoto !== index) setOverPhoto(index);
             }}
             onDrop={(event) => {
               if (draggingPhoto === null || !event.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
               event.preventDefault();
-              if (overPhoto) {
-                const from = draggingPhoto;
-                const to = overPhoto;
-                onChange((current) => ({ ...current, photos: reorder(current.photos.map((item, i) => [i, item] as const), ([i]) => String(i), String(from), String(to.index), to.side).map(([, item]) => item) }));
-              }
+              // The dragged photo and this one trade places.
+              const from = draggingPhoto;
+              if (from !== index) onChange((current) => ({ ...current, photos: swap(current.photos.map((item, i) => [i, item] as const), ([i]) => String(i), String(from), String(index)).map(([, item]) => item) }));
               setDraggingPhoto(null);
               setOverPhoto(null);
             }}

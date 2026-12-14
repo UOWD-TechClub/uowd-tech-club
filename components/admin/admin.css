@@ -1380,22 +1380,15 @@ html[data-theme="dark"] .adm {
   opacity: 0.4;
 }
 
-/* Where a dragged photo will land: a bar in the gap before or after. */
+/* The photo a dragged one is over: they trade places when it is dropped. */
 .adm-photo[data-drop]::before {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--adm-cobalt);
+  inset: -5px;
+  z-index: 4;
+  border: 3px dashed var(--adm-cobalt);
+  background: rgb(16 66 214 / 0.08);
   content: "";
-}
-
-.adm-photo[data-drop="before"]::before {
-  left: -8px;
-}
-
-.adm-photo[data-drop="after"]::before {
-  right: -8px;
+  pointer-events: none;
 }
 
 /* Remove, on the photo's top-right corner. */
@@ -3107,23 +3100,16 @@ html[data-theme="dark"] .adm-lb::backdrop {
   opacity: 0.4;
 }
 
-/* Where a dragged tile will land: a bar in the gap before or after. */
+/* The tile a dragged one is over: a dashed frame round it, as the two will
+   trade places when it is dropped. */
 .adm-gb-tile[data-drop]::before {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 3;
-  width: 4px;
-  background: var(--adm-cobalt);
+  inset: -7px;
+  z-index: 7;
+  border: 3px dashed var(--adm-cobalt);
+  background: rgb(16 66 214 / 0.08);
   content: "";
-}
-
-.adm-gb-tile[data-drop="before"]::before {
-  left: calc(var(--gb-gap) / -2 - 2px);
-}
-
-.adm-gb-tile[data-drop="after"]::before {
-  right: calc(var(--gb-gap) / -2 - 2px);
+  pointer-events: none;
 }
 
 /* The outline is an inset shadow so the cut corner (clip-path) keeps it, as
