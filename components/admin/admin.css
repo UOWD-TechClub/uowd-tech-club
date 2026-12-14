@@ -1879,6 +1879,30 @@ a.adm-inbox-row:focus-visible {
   font-size: 13px;
 }
 
+/* With the sidebar open the message pane is narrower: the buttons scale
+   with it (cqi is 1% of the pane's width), so they stay on one row. With
+   it folded they keep the size above. */
+@media (min-width: 1101px) {
+  .adm-inbox-read {
+    container-type: inline-size;
+  }
+
+  [data-slot="sidebar-wrapper"]:has(> [data-slot="sidebar"][data-state="expanded"]) .adm-inbox-read {
+    padding-inline: 26px;
+  }
+
+  [data-slot="sidebar-wrapper"]:has(> [data-slot="sidebar"][data-state="expanded"]) .adm-inbox-actions {
+    gap: 8px;
+  }
+
+  [data-slot="sidebar-wrapper"]:has(> [data-slot="sidebar"][data-state="expanded"]) .adm-inbox-actions .adm-btn {
+    min-height: 38px;
+    padding: 0 clamp(7px, 1.8cqi, 16px);
+    font-size: clamp(9.5px, 2.6cqi, 13px);
+    letter-spacing: 0.05em;
+  }
+}
+
 /* Delete keeps to the far end, away from the others. */
 .adm-inbox-actions form:last-child {
   margin-left: auto;
