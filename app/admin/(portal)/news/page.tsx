@@ -3,6 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminTitle } from "@/components/admin/Brand";
+import { EventArrow } from "@/components/events/EventCard";
 import { FilterSelect } from "@/components/admin/FilterSelect";
 import { HighlightsLightbox } from "@/components/admin/HighlightsLightbox";
 import { StoryLightbox } from "@/components/admin/StoryLightbox";
@@ -25,6 +26,10 @@ const FILTERS = [
 
 type Filter = (typeof FILTERS)[number]["key"];
 
+// All shows this many stories at first, and Load more stories adds as many
+// again, as the Gallery page does with its rows.
+const PAGE_SIZE = 6;
+
 export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/news">) {
   await requireAdmin();
   const params = await searchParams;
@@ -42,12 +47,23 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
   const found = needle
     ? news.stories.filter((story) => [story.title, story.kicker, story.author, story.summary].some((value) => value.toLowerCase().includes(needle)))
     : news.stories;
-  const shown = found.filter(matches(filter));
+  const matching = found.filter(matches(filter));
+  // ?show=<n>: how many All shows, after Load more stories.
+  const paged = filter === "all";
+  const requested = Number(params.show);
+  const count = paged ? Math.max(PAGE_SIZE, Number.isFinite(requested) ? Math.floor(requested) : PAGE_SIZE) : matching.length;
+  const shown = matching.slice(0, count);
+  const hasMore = shown.length < matching.length;
   // ?edit=<slug> opens that story in the lightbox, ?edit=new a blank one.
   const editing = edit && edit !== "new" ? news.stories.find((story) => story.slug === edit) : undefined;
   const open = edit === "new" || Boolean(editing);
   const keep = (extra: Record<string, string> = {}) =>
-    new URLSearchParams({ ...(filter !== "all" ? { filter } : {}), ...(search ? { q: search } : {}), ...extra }).toString();
+    new URLSearchParams({
+      ...(filter !== "all" ? { filter } : {}),
+      ...(search ? { q: search } : {}),
+      ...(paged && count > PAGE_SIZE ? { show: String(count) } : {}),
+      ...extra,
+    }).toString();
   const closeHref = keep() ? `/admin/news?${keep()}` : "/admin/news";
 
   // The heading, with the save status and Publish on its right. Publish puts
@@ -142,6 +158,16 @@ export default async function AdminNewsPage({ searchParams }: PageProps<"/admin/
           </table>
         ) : (
           <p className="adm-empty">{search ? `No stories match “${search}”.` : "No stories here yet."}</p>
+        )}
+        {paged && matching.length > 0 && (
+          <p className="adm-sr" aria-live="polite">
+            Showing {shown.length} of {matching.length} stories
+          </p>
+        )}
+        {hasMore && (
+          <Link href={`/admin/news?${keep({ show: String(count + PAGE_SIZE) })}`} scroll={false} className="adm-btn adm-news-more">
+            Load more stories <EventArrow />
+          </Link>
         )}
       </section>
 
