@@ -2440,11 +2440,19 @@ html[data-theme="dark"] .adm {
   border-bottom: 1px solid var(--adm-line-strong);
 }
 
+/* The search stretches from the dropdown to + New event. */
 .adm-events-bar-end {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
+}
+
+.adm-events-bar .adm-search {
+  flex: 1;
+  width: auto;
+  min-width: 220px;
 }
 
 .adm-select.adm-filter-select {
