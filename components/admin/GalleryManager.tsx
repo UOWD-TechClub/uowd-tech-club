@@ -916,7 +916,6 @@ function PhotoEditor({ photo, inAll, onChange, onAll, upload }: {
           <input aria-label="End date (optional)" type="date" className="adm-input" value={photo.endDate ?? ""} onChange={(e) => set({ endDate: e.target.value || undefined })} />
         </div>
       </div>
-      <Text label="Place" value={photo.place} placeholder="Optional" onChange={(place) => set({ place: place || undefined })} />
       <Text label="Credit" required value={photo.credit} onChange={(credit) => set({ credit })} />
       <Text label="File name" required value={photo.file} onChange={(file) => set({ file })} />
       <AllToggle on={inAll} onChange={onAll} />
