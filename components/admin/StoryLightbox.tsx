@@ -57,6 +57,10 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
       <form action={action} className="adm-lb-frame adm-gb-lb-frame">
         <input type="hidden" name="original" value={story?.slug ?? ""} />
         <input type="hidden" name="version" value={version} />
+        {/* A story keeps its address (/news/<slug>) and its photos' focus
+            points; a new story takes its address from the title. */}
+        <input type="hidden" name="slug" value={story?.slug ?? ""} />
+        <input type="hidden" name="articlePosition" value={story?.photoPosition ?? ""} />
 
         <header className="adm-lb-head">
           <h2 id="adm-story-lb-heading" className="adm-lb-heading">
@@ -72,13 +76,6 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
           <div className="adm-field">
             <label htmlFor="title" className="adm-required">Title</label>
             <input id="title" name="title" className="adm-input adm-input-title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="adm-field">
-            <label htmlFor="slug">Slug</label>
-            <div>
-              <input id="slug" name="slug" className="adm-input" defaultValue={story?.slug} placeholder="made-from-the-title" />
-              <p className="adm-hint">The story&apos;s address: /news/<strong>slug</strong>.</p>
-            </div>
           </div>
           <div className="adm-field">
             <label htmlFor="kicker" className="adm-required">Category</label>
@@ -100,7 +97,7 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
             <label htmlFor="author" className="adm-required">Author</label>
             <input id="author" name="author" className="adm-input" required maxLength={80} defaultValue={story?.author ?? "UOWD Tech Club"} />
           </div>
-          <PhotoFields prefix="photo" label="Cover image" photo={story?.photo} onSrc={setPhoto} />
+          <PhotoFields prefix="photo" label="Cover image" photo={story?.photo} onSrc={setPhoto} focus={false} />
           <div className="adm-field">
             <label htmlFor="summary" className="adm-required">Summary</label>
             <textarea id="summary" name="summary" className="adm-textarea" style={{ minHeight: 80 }} required maxLength={300} defaultValue={story?.summary} />
@@ -118,10 +115,6 @@ export function StoryLightbox({ story, body, version, featured, closeHref }: {
                 terminal commands between <code>```</code> lines.
               </p>
             </div>
-          </div>
-          <div className="adm-field">
-            <label htmlFor="articlePosition">Article photo focus</label>
-            <input id="articlePosition" name="articlePosition" className="adm-input" defaultValue={story?.photoPosition} placeholder="Same as the cover" />
           </div>
           <div className="adm-field">
             <span className="adm-label">Feature on News page</span>
