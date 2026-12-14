@@ -2401,3 +2401,367 @@ html[data-theme="dark"] .adm {
     min-width: 0;
   }
 }
+
+/* --- Events: the ticket wall and the sectioned editor ---------------------------- */
+
+/* The tickets take most of the width; the editor is a narrower column. */
+@media (min-width: 1101px) {
+  .adm-split.adm-events {
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 31%, 480px);
+  }
+}
+
+/* Search, beside "+ New event" in the heading row. */
+.adm-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: clamp(200px, 20vw, 300px);
+}
+
+.adm-search-icon {
+  position: absolute;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: var(--adm-ink);
+  pointer-events: none;
+}
+
+.adm-input.adm-search-input {
+  padding-left: 42px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The filter chips sit on a rule, with the tickets below it. */
+.adm-events-chips {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--adm-line-strong);
+}
+
+.adm-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A ticket: the card photo over a stub, split by a dashed tear line with a
+   notch at each end, and the cards' cut bottom-right corner. The outline is
+   an inset shadow so the cut corner (clip-path) does not hide it. */
+.adm-ticket {
+  --ticket-edge: var(--adm-line-strong);
+  --ticket-width: 1px;
+  --ticket-diagonal: 2px;
+  --ticket-cut: 16px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 0;
+  background: var(--adm-panel);
+  box-shadow: inset 0 0 0 var(--ticket-width) var(--ticket-edge);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ticket-cut)), calc(100% - var(--ticket-cut)) 100%, 0 100%);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.15s ease;
+}
+
+/* The outline along the cut corner. */
+.adm-ticket::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--ticket-cut);
+  height: var(--ticket-cut);
+  background: var(--ticket-edge);
+  clip-path: polygon(0 100%, 100% 0, calc(100% - var(--ticket-diagonal)) 0, 0 calc(100% - var(--ticket-diagonal)));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-ticket:hover {
+  --ticket-edge: var(--adm-cobalt);
+  transform: translateY(-3px);
+}
+
+.adm-ticket:has(.adm-row-link:focus-visible) {
+  --ticket-edge: var(--adm-blue);
+  --ticket-width: 3px;
+  --ticket-diagonal: 4.5px;
+}
+
+.adm-ticket .adm-row-link:focus-visible {
+  outline: none;
+}
+
+/* The event open in the editor. */
+.adm-ticket[data-current] {
+  --ticket-edge: var(--adm-cobalt);
+  --ticket-width: 4px;
+  --ticket-diagonal: 5.5px;
+}
+
+.adm-ticket-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  /* The card photos are portrait, with the event's word at the top. */
+  object-position: center top;
+  background: var(--adm-wash);
+}
+
+.adm-ticket-stub {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 5px;
+  margin: 14px -12px 0;
+  padding: 16px 24px 20px;
+  border-top: 2px dashed color-mix(in srgb, var(--adm-cobalt) 75%, transparent);
+}
+
+/* The tear line's notches: circles centred on the card's edges, so only
+   their inner halves show. */
+.adm-ticket-stub::before,
+.adm-ticket-stub::after {
+  position: absolute;
+  top: -8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--adm-bg);
+  box-shadow: inset 0 0 0 var(--ticket-width) var(--ticket-edge);
+  content: "";
+}
+
+.adm-ticket-stub::before {
+  left: -7px;
+}
+
+.adm-ticket-stub::after {
+  right: -7px;
+}
+
+.adm-ticket-title {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--adm-ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.adm-ticket-meta {
+  margin: 0;
+  color: var(--adm-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.adm-ticket-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.adm-status[data-status="past"]::before {
+  background: var(--adm-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-ticket {
+    transition: box-shadow 0.15s ease;
+  }
+
+  .adm-ticket:hover {
+    transform: none;
+  }
+}
+
+/* The editor: a card with a cobalt title band, then boxed section headings
+   (Details, Schedule, About, Media) over their fields, labels on top. */
+.adm-event-editor {
+  position: relative;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+
+.adm-event-editor::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 16px;
+  height: 16px;
+  background: var(--adm-line-strong);
+  clip-path: polygon(0 100%, 100% 0, calc(100% - 2px) 0, 0 calc(100% - 2px));
+  content: "";
+  pointer-events: none;
+}
+
+.adm-event-editor-title {
+  margin: 0;
+  padding: 16px 22px 14px;
+  background: var(--adm-cobalt);
+  color: var(--adm-on-accent);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.5vw, 42px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+}
+
+.adm-event-editor-form {
+  display: grid;
+  gap: 24px;
+  padding: 20px 16px 22px;
+}
+
+.adm-event-group {
+  display: grid;
+  gap: 12px;
+}
+
+.adm-event-group-title {
+  margin: 0 0 4px;
+  padding: 7px 14px 6px;
+  border: 1px solid var(--adm-line-strong);
+  background: var(--adm-bg);
+  color: var(--adm-cobalt);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.adm-event-group .adm-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-inline: 2px;
+}
+
+.adm-event-group .adm-field > label,
+.adm-event-group .adm-field > .adm-label {
+  padding-top: 0;
+}
+
+/* Schedule: the label beside its field. */
+.adm-event-group[data-inline] .adm-field {
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.adm-event-group .adm-field-color {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.adm-event-group .adm-input,
+.adm-event-group .adm-select {
+  min-height: 40px;
+  padding-block: 8px;
+}
+
+/* Media: the file's name and a Browse button on one row. */
+.adm-image-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.adm-image-row[data-over] .adm-image-name {
+  border-style: dashed;
+  background: var(--adm-wash);
+}
+
+.adm-input.adm-image-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 4px;
+}
+
+.adm-image-name img {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  background: var(--adm-wash);
+}
+
+.adm-image-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-image-row .adm-icon-btn {
+  height: auto;
+}
+
+.adm-btn.adm-image-browse {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* A full-width Save under the sections, with Save draft below it. */
+.adm-event-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.adm-event-actions .adm-btn {
+  width: 100%;
+}
+
+.adm-event-actions .adm-btn:not(.adm-btn-ghost) {
+  min-height: 54px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.04em;
+}
+
+.adm-event-state {
+  margin: 0;
+  color: var(--adm-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.adm-event-delete {
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .adm-search {
+    width: 100%;
+  }
+
+  .adm-event-group[data-inline] .adm-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
