@@ -1,4 +1,4 @@
-# Backend plan: 3 people, 3 phases, 9 tasks
+# Backend plan: 3 phases, 4 tasks each
 
 By the end of phase 3 the site runs on Supabase (database and sign-in) and
 Cloudflare R2 (uploaded images), is deployed, and has no placeholder data left.
@@ -54,14 +54,18 @@ Decisions already made, with the reason for each:
 
 ## Who does what
 
-| | Person A: data | Person B: accounts | Person C: media and messages |
-| --- | --- | --- | --- |
-| **Phase 1: foundations** | A1. Supabase project, schema, server client | B1. Sign-in on Supabase Auth | C1. R2 buckets, uploads, first deploy |
-| **Phase 2: connect the screens** | A2. Events, news, gallery, teams | B2. Users, settings, activity, overview | C2. Contact, inbox, newsletter |
-| **Phase 3: finish and launch** | A3. Production database, remove D1 | B3. Security and access checks | C3. Image clean-up and go-live |
+Task 2.3 means phase 2, workstream 3. Each person keeps one workstream
+throughout, so they stay in files they already know.
 
-A phase ends when all three tasks are on `main` and the admin portal still
-works. D1 stays connected until A3, so unfinished parts keep working meanwhile.
+| | 1: Data | 2: Accounts | 3: Images and hosting | 4: Messages |
+| --- | --- | --- | --- | --- |
+| **Phase 1: foundations** | 1.1 Supabase project, schema, server client | 1.2 Sign-in on Supabase Auth | 1.3 R2 buckets, uploads, first deploy | 1.4 Contact form and inbox |
+| **Phase 2: connect the screens** | 2.1 Events, news, gallery, teams | 2.2 Users and settings | 2.3 Import existing content, image clean-up | 2.4 Newsletter, activity log, overview |
+| **Phase 3: finish and launch** | 3.1 Production database, remove D1 | 3.2 Access and key checks | 3.3 Domain and go-live | 3.4 Form protection, real links, final test |
+
+A phase ends when all four tasks are on `main` and the admin portal still
+works. D1 (Cloudflare's database) stays connected until 3.1, so unfinished
+parts keep working meanwhile.
 
 **Everyone, first:** read `AGENTS.md`. This Next.js version differs from most
 tutorials, and its guides are in `node_modules/next/dist/docs/`.
@@ -70,10 +74,10 @@ tutorials, and its guides are in `node_modules/next/dist/docs/`.
 
 ## Phase 1: foundations
 
-### A1. Supabase project, schema and server client
+### 1.1 Supabase project, schema and server client
 
-Do steps 1 to 4 first and push them: B1 and C1 need them to run. Until then B and
-C can write their code against the schema below.
+Do steps 1 to 4 first and push them: the other three tasks need them to run.
+Until then the others can write their code against the schema below.
 
 1. **Before any key exists:** this repo is public and `.dev.vars` is tracked by
    git. Run `git rm --cached .dev.vars`, add it to `.gitignore`, and commit a
@@ -99,7 +103,7 @@ Never give these names a `NEXT_PUBLIC_` prefix: that sends the value to the brow
 **Done when:** a teammate can clone the repo, follow the README and read from the
 development database, and a query with the publishable key is refused.
 
-### B1. Sign-in on Supabase Auth
+### 1.2 Sign-in on Supabase Auth
 
 **Files:** `app/admin/login/actions.ts`, `lib/auth/session.ts`, `scripts/create-admin.mjs`
 
@@ -112,13 +116,13 @@ development database, and a query with the publishable key is refused.
    (`email_confirm: true`) plus a `profiles` row, or reset an existing password.
    Make it ask for confirmation before touching production.
 
-Until B2 is finished, the Users and Settings pages still use the old D1 accounts.
+Until 2.2 is finished, the Users and Settings pages still use the old D1 accounts.
 
 **Done when:** you can sign in and out, a wrong password is refused, the sixth try
 is locked, a Supabase user with no profile cannot get in, and deleting a user
 signs them out on their next click.
 
-### C1. R2 buckets, uploads and a first deploy
+### 1.3 R2 buckets, uploads and a first deploy
 
 **Files:** `wrangler.jsonc`, `app/admin/upload/route.ts`, `app/media/[...key]/route.ts`, new `lib/media/bucket.ts`
 
@@ -138,16 +142,30 @@ signs them out on their next click.
 **Done when:** an image uploaded on one laptop shows on another, an oversized or
 non-image file is refused, and the deployed site loads every page.
 
+### 1.4 Contact form and inbox
+
+**Files:** `components/contact/actions.ts`, `lib/cms/inbox.ts`, `app/admin/(portal)/inbox/actions.ts`
+
+1. Save contact messages to Supabase, keeping the current checks and errors.
+2. Move the inbox: list, open, unread count, read and unread, archive, restore,
+   delete, undelete, delete for good. Only a message already in Deleted may be
+   deleted for good.
+3. Convert dates and `archived` to the types the pages expect inside `inbox.ts`,
+   so the inbox, the overview and the sidebar's unread count don't change.
+
+**Done when:** a message sent from `/contact` appears in the inbox, every inbox
+button works in all three views, and the sidebar's unread count stays right.
+
 ---
 
 ## Phase 2: connect the screens
 
-### A2. Events, news, gallery and teams
+### 2.1 Events, news, gallery and teams
 
-**Files:** `lib/cms/content.ts`, new `scripts/import-content.mjs`
+**Files:** `lib/cms/content.ts`
 
-All four editors and every public page go through `content.ts`, so this is mostly
-one file. Keep its exported functions the same and the pages need no edits.
+All four editors and every public page go through this one file. Keep its
+exported functions the same and the pages need no edits.
 
 1. Move `readRow`, `writeRow` and `readStaged` to Supabase. A save must update
    only where `version` still matches, and throw `ContentConflictError` when no
@@ -157,60 +175,73 @@ one file. Keep its exported functions the same and the pages need no edits.
    reorders keys, so compare in a way that ignores key order, or the portal will
    report changes that aren't there.
 3. Keep the fallback to built-in content when the database can't be reached.
-4. Import what has already been edited locally. Navnisha's local D1 has saved
-   teams, staged events and news, and 10 uploads. Copy those images to R2 under
-   the same keys.
 
 **Done when:** for each section, an edit saves and shows on the public page (after
 Publish for events, news and gallery; Teams goes live on save). Drafts stay
 hidden. Two people saving the same section get the conflict message. The homepage
 events, `/sitemap.xml` and link preview images still work.
 
-### B2. Users, settings, activity and overview
+### 2.2 Users and settings
 
-**Files:** `app/admin/(portal)/admins/`, `lib/cms/activity.ts`, `app/admin/(portal)/page.tsx`, `components/admin/overviewSamples.ts`
+**Files:** `app/admin/(portal)/admins/actions.ts`, `app/admin/(portal)/admins/page.tsx`, `lib/auth/password.ts`
 
 1. Add a user: create the Supabase Auth user, then the profile. If the profile
    fails, delete the Auth user so no half-made account is left.
 2. Remove a user with `auth.admin.deleteUser()`; profile and sessions go with it.
    Keep the rules that nobody removes themselves or changes their own roles.
 3. Settings: check the current password with `newAuthClient()`, then change it
-   with `auth.admin.updateUserById()`.
-4. Move the activity log, still keeping the last 500 entries.
-5. Delete `overviewSamples.ts`. The page already has its own empty messages.
-6. Delete `lib/auth/password.ts`, moving `MIN_PASSWORD_LENGTH` somewhere that stays.
+   with `auth.admin.updateUserById()`. Sign that user out everywhere else.
+4. Delete `lib/auth/password.ts`, moving `MIN_PASSWORD_LENGTH` somewhere that stays.
 
 **Done when:** an admin can add, re-role and remove a user; a new user can sign
-in; a changed password works and the old one doesn't; and a fresh database shows
-an empty overview with no invented names.
+in; and a changed password works, the old one doesn't, and other devices are
+signed out.
 
-### C2. Contact form, inbox and newsletter
+### 2.3 Import existing content, and image clean-up
 
-**Files:** `components/contact/actions.ts`, `lib/cms/inbox.ts`, `app/admin/(portal)/inbox/actions.ts`, `components/news/DigestSignup.tsx`, new `components/news/actions.ts`
+**Files:** new `scripts/import-content.mjs`, new `app/admin/media/clean/route.ts`
 
-1. Save contact messages to Supabase, keeping the current checks and errors.
-2. Move the inbox: list, open, unread count, read and unread, archive, restore,
-   delete, undelete, delete for good. Only a message already in Deleted may be
-   deleted for good. Convert dates and `archived` to the types the page expects
-   inside `inbox.ts`, so the page doesn't change.
-3. Newsletter: add a server action that checks the address and saves it in
+1. Import what has already been edited locally. Navnisha's local D1 has saved
+   teams, staged events and news, and 10 uploads, so the export has to run on
+   that laptop. Copy the images to R2 under the same keys, with their `media` rows.
+   The script writes straight to the tables, so it doesn't wait for 2.1.
+2. Make the script safe to run twice and able to target production: 3.1 reuses it.
+3. Add an admin-only route that deletes images over 7 days old that no section
+   uses. Search **both** the live and staged copies, and list what would go before
+   deleting anything. Nothing removes unused uploads today.
+
+**Done when:** every imported section and image matches the original laptop, a
+second run changes nothing, and the clean-up removes an unused test image but
+keeps one used only in an unpublished draft.
+
+### 2.4 Newsletter, activity log and overview
+
+**Files:** `components/news/DigestSignup.tsx`, new `components/news/actions.ts`, `lib/cms/activity.ts`, `app/admin/(portal)/page.tsx`, `components/admin/overviewSamples.ts`
+
+1. Newsletter: add a server action that checks the address and saves it in
    `subscribers`. Someone already subscribed gets the same success message, so the
    form never reveals who is on the list. Replace the "Sign-ups open soon" text.
+2. Move the activity log to Supabase, still keeping the last 500 entries. Keep
+   `logActivity()` the same, as every editor calls it.
+3. Delete `overviewSamples.ts`. The overview already has its own empty messages.
 
-**Done when:** a message sent from `/contact` appears in the inbox, every inbox
-button works in all three views, and a newsletter sign-up appears in the table once.
+**Done when:** a newsletter sign-up appears in the table once, changes made in
+each section show under Recent activity, and a fresh database shows an empty
+overview with no invented names.
 
 ---
 
 ## Phase 3: finish and launch
 
-Order matters at the end: A3 steps 1 and 2, then B3's checks, then C3 goes live.
+Order matters: 3.1 steps 1 and 2 come first. Then 3.2 and 3.4 steps 1 and 2. Then
+3.3 goes live, and 3.4 finishes with the test of the live site.
 
-### A3. Production database, and removing D1
+### 3.1 Production database, and removing D1
 
 1. Create the **production** Supabase project, apply the same migrations and
    create the first admin. Set up backups: the free plan has none.
-2. Load the real launch content, and copy the images it uses to the live bucket.
+2. Load the real launch content with the script from 2.3, and copy the images it
+   uses to the live bucket.
 3. Put the launch content in the built-in files too (`eventData.ts` and the
    others in `lib/cms/defaults.ts`). Visitors see those if Supabase is
    unreachable, and today that means placeholder events.
@@ -218,36 +249,46 @@ Order matters at the end: A3 steps 1 and 2, then B3's checks, then C3 goes live.
    `scripts/seed-inbox.sql`, the binding in `wrangler.jsonc` and the
    `db:migrate:*` scripts. Run `npm run cf-typegen` and update the README.
 
-**Done when:** searching the code for `D1` and `getDb` finds nothing, the site runs
-on production data, and a backup has been restored once as a test.
+**Done when:** searching the code for `getDb` and `d1_databases` finds nothing, the
+site runs on production data, and a backup has been restored once as a test.
 
-### B3. Security and access checks
+### 3.2 Access and key checks
+
+1. Try every save, publish, delete and upload while signed out and as each of the
+   six roles. Each must be refused unless the role allows it. Record it as a table.
+2. Check that no key is in git history or in the browser's JavaScript, and that
+   the publishable key is refused on every table.
+3. Read through the code from the other three workstreams with fresh eyes, and fix
+   what turns up with its owner.
+
+**Done when:** the access table is complete with no surprises, and both key checks
+are clean.
+
+### 3.3 Domain and go-live
+
+1. Set the production secrets and `NEXT_PUBLIC_SITE_URL`, and connect the domain.
+2. Deploy from WSL or CI, and write the steps in the README so anyone on the team
+   can do it.
+3. Practise going back to the previous version once, before you need to.
+4. After launch, watch the Worker's logs for errors for a few days.
+
+**Done when:** the site is live on its own domain, its sitemap and link previews
+show that domain, and someone other than you has deployed using the README.
+
+### 3.4 Form protection, real links and the final test
+
+**Files:** `components/contact/`, `components/news/`, `components/site/Footer.tsx`, one new migration
 
 1. Limit how often one visitor can send the contact and newsletter forms, and add
    a hidden trap field for bots. This needs one small new table.
-2. Changing a password signs that user out everywhere else.
-3. Try every save, publish, delete and upload while signed out and as each of the
-   six roles. Each must be refused unless the role allows it. Record it as a table.
-4. Check that no key is in git history or in the browser's JavaScript, and that
-   the publishable key is refused on every table.
-5. Review the A and C tasks with fresh eyes.
-
-**Done when:** the access table is complete with no surprises, and repeated form
-sends are stopped without blocking a normal visitor.
-
-### C3. Image clean-up and go-live
-
-1. Add an admin-only route that deletes images over 7 days old that no section
-   uses. Search **both** the live and staged copies, and list what would go before
-   deleting anything. Nothing removes unused uploads today.
-2. Replace the footer links in `components/site/Footer.tsx`. Set the registration
-   links in the admin portal.
-3. Set the production secrets, `NEXT_PUBLIC_SITE_URL` and the domain, then deploy.
-4. Test the live site on a phone and a laptop: every page, one edit in each
+2. Replace the footer links in `Footer.tsx`. Set the registration links in the
+   admin portal.
+3. Once 3.3 is live, test on a phone and a laptop: every page, one edit in each
    section, one upload, one contact message, one newsletter sign-up.
 
-**Done when:** the site is live on its own domain with no placeholder link, and
-someone outside the team has used it without hitting a problem.
+**Done when:** repeated form sends are stopped without blocking a normal visitor,
+no placeholder link is left, and someone outside the team has used the live site
+without hitting a problem.
 
 ---
 
