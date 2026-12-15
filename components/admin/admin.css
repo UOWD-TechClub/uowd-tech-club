@@ -3572,6 +3572,12 @@ html[data-theme="dark"] .adm-noaccess::backdrop {
   line-height: 1.6;
 }
 
+/* The phone notice (PhoneNotice.tsx): its way on into the portal. */
+.adm-phone-continue {
+  width: 100%;
+  margin-top: 22px;
+}
+
 @media (max-width: 560px) {
   .adm-noaccess-box {
     padding: 28px 22px 24px;
