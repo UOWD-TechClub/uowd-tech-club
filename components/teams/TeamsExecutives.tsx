@@ -93,7 +93,7 @@ export const PROJECT_EXECUTIVE_GROUPS: ExecutiveGroup[] = [
   },
   {
     lead: "Navnisha Konath",
-    executives: projectExecutives(["Siddhi Sharda", "Tarishi Popli", "Imaad Imtyaz Kotadia", "Nakul Malhotra", "Tanvi Mehta"]),
+    executives: projectExecutives(["Tarishi Popli", "Imaad Imtyaz Kotadia", "Nakul Malhotra", "Tanvi Mehta"]),
   },
   {
     lead: "Maximuz Dias",
