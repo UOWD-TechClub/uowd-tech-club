@@ -54,21 +54,63 @@ Decisions already made, with the reason for each:
 
 ## Who does what
 
-Task 2.3 means phase 2, workstream 3. Each person keeps one workstream
-throughout, so they stay in files they already know.
+Task numbers are the order of work: 1.1, then 1.2, and so on to 3.4. Each person
+keeps one workstream (column) throughout, so they stay in files they already know.
 
 | | 1: Data | 2: Accounts | 3: Images and hosting | 4: Messages |
 | --- | --- | --- | --- | --- |
 | **Phase 1: foundations** | 1.1 Supabase project, schema, server client | 1.2 Sign-in on Supabase Auth | 1.3 R2 buckets, uploads, first deploy | 1.4 Contact form and inbox |
 | **Phase 2: connect the screens** | 2.1 Events, news, gallery, teams | 2.2 Users and settings | 2.3 Import existing content, image clean-up | 2.4 Newsletter, activity log, overview |
-| **Phase 3: finish and launch** | 3.1 Production database, remove D1 | 3.2 Access and key checks | 3.3 Domain and go-live | 3.4 Form protection, real links, final test |
+| **Phase 3: finish and launch** | 3.1 Production database, remove D1 | 3.2 Access and key checks | 3.4 Domain, go-live, final test | 3.3 Form protection, real links |
 
-A phase ends when all four tasks are on `main` and the admin portal still
+A phase ends when all four tasks are merged into `main` and the admin portal still
 works. D1 (Cloudflare's database) stays connected until 3.1, so unfinished
 parts keep working meanwhile.
 
 **Everyone, first:** read `AGENTS.md`. This Next.js version differs from most
 tutorials, and its guides are in `node_modules/next/dist/docs/`.
+
+## How we work: one branch and one pull request per task
+
+Tasks are done one at a time. The next one starts only when the one before it has
+been merged, so everyone builds on finished work.
+
+1. **Wait for your turn.** The project lead says when the previous task is merged.
+2. **Branch from the latest `main`**, using the name in the table:
+
+   ```bash
+   git checkout main
+   git pull
+   npm install
+   git checkout -b phase1/1.2-admin-sign-in
+   ```
+
+3. **Commit and push to your branch only**, never to `main`:
+   `git push -u origin phase1/1.2-admin-sign-in`
+4. **Check it before you ask for a merge.** Everything under your task's "Done
+   when" works, and `npx tsc --noEmit`, `npm run lint` and `npm run build` pass.
+5. **Open a pull request into `main`**, titled with the task number and name. Say
+   what changed, how you tested it, and anything the next person must know.
+6. **The project lead reviews and merges it**, then tells the next person to start.
+   Fix review comments on the same branch; the pull request updates itself.
+
+Keys never go in a commit, a pull request or the group chat, as the repo is
+public. Task 1.1 sends the development keys to each person privately.
+
+| Order | Branch |
+| --- | --- |
+| 1.1 | `phase1/1.1-database-setup` |
+| 1.2 | `phase1/1.2-admin-sign-in` |
+| 1.3 | `phase1/1.3-image-uploads` |
+| 1.4 | `phase1/1.4-contact-inbox` |
+| 2.1 | `phase2/2.1-site-content` |
+| 2.2 | `phase2/2.2-users-settings` |
+| 2.3 | `phase2/2.3-import-content` |
+| 2.4 | `phase2/2.4-newsletter-overview` |
+| 3.1 | `phase3/3.1-production-database` |
+| 3.2 | `phase3/3.2-access-checks` |
+| 3.3 | `phase3/3.3-form-protection-links` |
+| 3.4 | `phase3/3.4-go-live` |
 
 ---
 
@@ -76,8 +118,7 @@ tutorials, and its guides are in `node_modules/next/dist/docs/`.
 
 ### 1.1 Supabase project, schema and server client
 
-Do steps 1 to 4 first and push them: the other three tasks need them to run.
-Until then the others can write their code against the schema below.
+Every other task builds on this one.
 
 1. **Before any key exists:** this repo is public and `.dev.vars` is tracked by
    git. Run `git rm --cached .dev.vars`, add it to `.gitignore`, and commit a
@@ -204,7 +245,6 @@ signed out.
 1. Import what has already been edited locally. Navnisha's local D1 has saved
    teams, staged events and news, and 10 uploads, so the export has to run on
    that laptop. Copy the images to R2 under the same keys, with their `media` rows.
-   The script writes straight to the tables, so it doesn't wait for 2.1.
 2. Make the script safe to run twice and able to target production: 3.1 reuses it.
 3. Add an admin-only route that deletes images over 7 days old that no section
    uses. Search **both** the live and staged copies, and list what would go before
@@ -232,9 +272,6 @@ overview with no invented names.
 ---
 
 ## Phase 3: finish and launch
-
-Order matters: 3.1 steps 1 and 2 come first. Then 3.2 and 3.4 steps 1 and 2. Then
-3.3 goes live, and 3.4 finishes with the test of the live site.
 
 ### 3.1 Production database, and removing D1
 
@@ -264,41 +301,41 @@ site runs on production data, and a backup has been restored once as a test.
 **Done when:** the access table is complete with no surprises, and both key checks
 are clean.
 
-### 3.3 Domain and go-live
-
-1. Set the production secrets and `NEXT_PUBLIC_SITE_URL`, and connect the domain.
-2. Deploy from WSL or CI, and write the steps in the README so anyone on the team
-   can do it.
-3. Practise going back to the previous version once, before you need to.
-4. After launch, watch the Worker's logs for errors for a few days.
-
-**Done when:** the site is live on its own domain, its sitemap and link previews
-show that domain, and someone other than you has deployed using the README.
-
-### 3.4 Form protection, real links and the final test
+### 3.3 Form protection and real links
 
 **Files:** `components/contact/`, `components/news/`, `components/site/Footer.tsx`, one new migration
 
 1. Limit how often one visitor can send the contact and newsletter forms, and add
-   a hidden trap field for bots. This needs one small new table.
+   a hidden trap field for bots. This needs one small new table, in the
+   development and production databases.
 2. Replace the footer links in `Footer.tsx`. Set the registration links in the
-   admin portal.
-3. Once 3.3 is live, test on a phone and a laptop: every page, one edit in each
-   section, one upload, one contact message, one newsletter sign-up.
+   admin portal, on the production content.
 
 **Done when:** repeated form sends are stopped without blocking a normal visitor,
-no placeholder link is left, and someone outside the team has used the live site
-without hitting a problem.
+and no placeholder link is left.
+
+### 3.4 Domain, go-live and the final test
+
+1. Set the production secrets and `NEXT_PUBLIC_SITE_URL`, and connect the domain.
+2. Write the deploy steps in the README (from WSL or CI), so anyone on the team
+   can do it. Open the pull request, and deploy from `main` once it is merged.
+3. Practise going back to the previous version once, before you need to.
+4. Test the live site on a phone and a laptop: every page, one edit in each
+   section, one upload, one contact message, one newsletter sign-up.
+5. After launch, watch the Worker's logs for errors for a few days.
+
+**Done when:** the site is live on its own domain, its sitemap and link previews
+show that domain, and someone outside the team has used it without hitting a
+problem.
 
 ---
 
-## Avoiding collisions
+## Two rules that prevent most problems
 
-- Each task lists its files. Need to change someone else's? Tell them first.
+- Stay in your task's files. If you must change something else, say so in the pull
+  request.
 - Schema changes are always a **new** migration file. Never edit one that has been
   applied, and never change tables by hand in the dashboard.
-- Keep commits small, pull before you start, and run `npx tsc --noEmit`,
-  `npm run lint` and `npm run build` before you push.
 
 ## Schema
 
