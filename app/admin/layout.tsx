@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PhoneNotice } from "@/components/admin/PhoneNotice";
 import { AdaptiveScrollbar } from "@/components/site/AdaptiveScrollbar";
 import { DirectionalCursor } from "@/components/site/DirectionalCursor";
 import "@/components/site/DirectionalCursor.css";
@@ -20,6 +21,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       <DirectionalCursor aboveDialogs />
       <AdaptiveScrollbar contentId="admin-content" />
       {children}
+      {/* On phones this takes the place of everything above. */}
+      <PhoneNotice />
     </div>
   );
 }

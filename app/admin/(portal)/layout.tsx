@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { AccessGate } from "@/components/admin/AccessGate";
 import { AppSidebar } from "@/components/admin/AppSidebar";
-import { PhoneNotice } from "@/components/admin/PhoneNotice";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { canEdit, portalTitle } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/session";
@@ -38,7 +37,6 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
           <AccessGate roles={admin.roles}>{children}</AccessGate>
         </div>
       </SidebarInset>
-      <PhoneNotice />
     </SidebarProvider>
   );
 }
