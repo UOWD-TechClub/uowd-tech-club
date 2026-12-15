@@ -315,15 +315,15 @@
   white-space: nowrap;
 }
 
-/* As big as fits: sized so the title's longest word (--word letters) still
-   sits on one line, so short titles run large over two lines. */
+/* As big as fits: sized so the title's widest word (--word, in ems, from
+   titleWidth.ts) still sits on one line, so short titles run large over two lines. */
 .utc-reel-title {
   margin-top: 0.35em;
   padding-bottom: 0.25em;
   border-bottom: 2px solid var(--ink);
   color: var(--utc-cobalt);
   font-family: var(--font-display);
-  font-size: min(100cqi / (var(--word) * 0.64), var(--stage-h) * 0.15 * var(--copy-scale), 6.25rem * var(--copy-scale));
+  font-size: min(100cqi / var(--word), var(--stage-h) * 0.15 * var(--copy-scale), 6.25rem * var(--copy-scale));
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.01em;
@@ -509,7 +509,7 @@
   }
 
   .utc-reel-title {
-    font-size: min(100cqi / (var(--word) * 0.64), 3rem * var(--copy-scale));
+    font-size: min(100cqi / var(--word), 3rem * var(--copy-scale));
   }
 
   .utc-reel-cta {

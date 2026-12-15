@@ -8,12 +8,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { STARTUP_INTRO_FINISHED_EVENT } from "@/components/site/motionEvents";
 import { isUploadedImage } from "@/lib/media";
 import { eventPoster, formatEventDate, formatEventDay, type ClubEvent } from "./eventData";
+import { widestWord } from "./titleWidth";
 import "./EventDeck.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-/** The length of a title's longest word, which the title is sized to fit on one line. */
-const longestWord = (title: string) => Math.max(...title.split(" ").map((word) => word.length));
 
 /** True once the startup intro has handed the page over, so the entrance isn't spent under it. */
 function useIntroDone() {
@@ -264,7 +262,7 @@ export function EventDeck({ events }: { events: readonly ClubEvent[] }) {
                 </div>
                 <div className="utc-reel-text">
                   <p className="utc-reel-eyebrow">&gt;_ {item.type} / {item.topic}</p>
-                  <h2 className="utc-reel-title" style={{ "--word": longestWord(item.title) } as CSSProperties}>
+                  <h2 className="utc-reel-title" style={{ "--word": widestWord(item.title) } as CSSProperties}>
                     {item.title}
                   </h2>
                   <p className="utc-reel-when">
