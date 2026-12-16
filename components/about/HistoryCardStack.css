@@ -155,9 +155,11 @@
 
 .utc-history-card-copy > p {
   margin: 1rem 0 0;
-  font-family: var(--font-body);
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
-  line-height: 1.7;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  /* The mono face runs wide, so the copy is set a step smaller to fit. */
+  font-size: clamp(0.875rem, 1.05vw, 1rem);
+  line-height: 1.6;
   text-wrap: pretty;
 }
 
@@ -166,9 +168,10 @@
   margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
-  font-family: var(--font-body);
-  font-size: clamp(0.875rem, 1vw, 0.9375rem);
-  line-height: 1.6;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: clamp(0.8125rem, 0.9vw, 0.875rem);
+  line-height: 1.5;
   color: rgb(16 20 24 / 0.82);
 }
 
@@ -359,14 +362,13 @@
 
   .utc-history-card-copy > p {
     margin-top: 0.75rem;
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
     line-height: 1.6;
-    text-align: justify;
   }
 
   .utc-history-card-copy ul {
     margin-top: 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     line-height: 1.5;
   }
 
