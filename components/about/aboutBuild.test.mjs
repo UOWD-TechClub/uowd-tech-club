@@ -33,7 +33,7 @@ test("About ends with the same animated footer as the homepage", () => {
   assert.ok(html.indexOf("<footer") > html.indexOf("</main>"));
   assert.ok(footer.includes('class="interactive-grid"'));
   assert.equal((html.match(/<footer\b/g) || []).length, 1);
-  const metaStyles = css.match(/\.footer-meta\{([^}]+)\}/)?.[1];
+  const metaStyles = css.match(/(?<! )\.footer-meta\{([^}]+)\}/)?.[1];
   assert.ok(metaStyles);
   assert.match(metaStyles, /border-top:3px solid var\(--utc-cobalt\)/);
   assert.match(metaStyles, /padding-top:\.75rem/);
@@ -80,12 +80,12 @@ test("the timeline is replaced by five chronological year cards with their suppl
     const position = intro.indexOf(`id="utc-chapter-${id}"`);
     assert.ok(position > previousPosition, `Year ${id} must follow the previous year`);
     previousPosition = position;
-    assert.ok(intro.includes(`utc-logo-${id}.avif`));
+    assert.ok(intro.includes(`utc-logo-${id}${index === 0 ? "-square" : ""}.avif`));
     assert.ok(intro.includes(`data-logo-side="${index % 2 === 0 ? "left" : "right"}"`));
   }
   assert.equal((intro.match(/<img\b/g) || []).length, 5);
   assert.ok(!intro.includes("data-pending"));
-  const present = intro.match(/<li class="utc-history-card" data-logo-side="left" aria-labelledby="utc-chapter-2026-present"[\s\S]*?<\/li>/)?.[0];
+  const present = intro.match(/<li class="utc-history-card" data-chapter="2026-present" data-logo-side="left" aria-labelledby="utc-chapter-2026-present"[\s\S]*?<\/li>/)?.[0];
   assert.ok(present);
   assert.ok(present.includes("2026 – PRESENT"));
   assert.ok(present.includes("utc-logo-2026-present.avif"));

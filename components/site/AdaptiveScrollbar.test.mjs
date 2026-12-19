@@ -103,7 +103,7 @@ function harness({ fine = true, forced = false, documentHeight = 3200 } = {}) {
     requestAnimationFrame: (callback) => { frames.set(++frameId, callback); return frameId; },
     cancelAnimationFrame: (id) => frames.delete(id),
   });
-  const tree = compiled.exports.AdaptiveScrollbar();
+  const tree = compiled.exports.AdaptiveScrollbar({});
   const cleanup = effect();
   return {
     track, thumb, root, window, attributes, frames, tree, observers, finePointer, forcedColors, cleanup,

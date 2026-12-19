@@ -22,7 +22,8 @@ test("the built hero has real layout classes with matching CSS", () => {
     "utc-workspace-image", "utc-workspace-code-note", "utc-workspace-progress",
     "utc-workspace-progress-fill",
   ]) {
-    assert.ok(hero.includes(`class="${name}"`), `Missing HTML class: ${name}`);
+    // The photo has a second class, for its light or dark theme copy.
+    assert.match(hero, new RegExp(`class="${name}[ "]`), `Missing HTML class: ${name}`);
     assert.ok(css.includes(`.${name}{`), `Missing CSS selector: ${name}`);
   }
   assert.match(css, /\.utc-workspace-hero\{[^}]*position:relative/);
