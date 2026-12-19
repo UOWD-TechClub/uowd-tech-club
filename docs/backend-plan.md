@@ -125,19 +125,24 @@ Every other task builds on this one.
    `.dev.vars.example` with names but no values.
 2. Create a **development** Supabase project in the region closest to Dubai.
    Turn off public sign-ups under Authentication.
-3. Add `@supabase/supabase-js` and the Supabase CLI. Put the schema below in
-   `supabase/migrations/` and apply it with `supabase db push`.
+3. Add `@supabase/supabase-js` and the Supabase CLI. Put the schema in
+   `supabase/migrations/` and apply it with `npm run db:push`.
 4. Write `lib/supabase/server.ts` (starting with `import "server-only"`):
-   - `getSupabase()` uses the secret key, for all database work.
+   - `getSupabase()` uses the secret key, for all database work. It makes one client
+     per request, as Workers can't share connections between requests.
    - `newAuthClient()` uses the publishable key, makes a **new client on every
      call**, and has `persistSession` and `autoRefreshToken` off. Signing in on
-     the shared client would switch it to that user, and its queries would then
+     the `getSupabase()` client would switch it to that user, and its queries would then
      be refused.
 5. Generate the database types, and document setup in `README.md`.
 
 | Variable | Where it goes |
 | --- | --- |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | `.env.local` for `npm run dev`; `.dev.vars` for `npm run preview`; `wrangler secret put` for the live site |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | `.dev.vars` for `npm run dev` and `npm run preview`; `wrangler secret put` for the live site |
+| `SUPABASE_DB_URL` (only for changing the database) | `supabase/.env` |
+
+Not in `.env.local`: OpenNext copies the values in `.env` files into the Worker it
+builds.
 
 Never give these names a `NEXT_PUBLIC_` prefix: that sends the value to the browser.
 
@@ -150,7 +155,8 @@ development database, and a query with the publishable key is refused.
 
 1. `signIn`: check the password with `newAuthClient().auth.signInWithPassword()`,
    then require a `profiles` row, then call `createSession()`. Keep the error
-   messages and the lock after 5 failed tries in 15 minutes (`login_attempts`).
+   messages and the lock after 5 failed tries in 15 minutes: call the `begin_login`
+   function before checking the password, and `create_session` after.
 2. `session.ts`: read and write `sessions` and `profiles` in Supabase. Keep the
    exported functions and the `Admin` type the same, so no page has to change.
 3. `create-admin.mjs`: create the user with `auth.admin.createUser()`
@@ -212,9 +218,8 @@ exported functions the same and the pages need no edits.
    only where `version` still matches, and throw `ContentConflictError` when no
    row changed. A first save that hits a duplicate key (error `23505`) is the
    same conflict.
-2. `readStaged` finds unpublished changes by comparing JSON text. Postgres `jsonb`
-   reorders keys, so compare in a way that ignores key order, or the portal will
-   report changes that aren't there.
+2. `readStaged` finds unpublished changes by comparing JSON text. The `value` column
+   is `json`, which keeps key order, so that comparison can stay as it is.
 3. Keep the fallback to built-in content when the database can't be reached.
 
 **Done when:** for each section, an edit saves and shows on the public page (after
@@ -261,7 +266,8 @@ keeps one used only in an unpublished draft.
 1. Newsletter: add a server action that checks the address and saves it in
    `subscribers`. Someone already subscribed gets the same success message, so the
    form never reveals who is on the list. Replace the "Sign-ups open soon" text.
-2. Move the activity log to Supabase, still keeping the last 500 entries. Keep
+2. Move the activity log to Supabase with the `log_activity` function, which keeps
+   the last 500 entries. Keep
    `logActivity()` the same, as every editor calls it.
 3. Delete `overviewSamples.ts`. The overview already has its own empty messages.
 
@@ -339,100 +345,12 @@ problem.
 
 ## Schema
 
-Tested on Postgres: stale saves are refused, the public key is refused, a user
-needs at least one role, and deleting a user removes their profile and sessions.
+The schema is `supabase/migrations/20261219000000_portal_schema.sql`. It differs
+from the first draft of this plan in three ways:
 
-```sql
-create type public.portal_role as enum ('admin', 'teams', 'events', 'news', 'gallery', 'inbox');
-
--- One row per portal user. Supabase Auth owns the email login and password.
-create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
-  email text not null unique check (email = lower(email)),
-  name text not null check (char_length(name) between 1 and 80),
-  roles public.portal_role[] not null check (cardinality(roles) > 0),
-  created_at timestamptz not null default now(),
-  last_login_at timestamptz
-);
-
--- Only the SHA-256 of each session token is stored.
-create table public.sessions (
-  token_hash text primary key,
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null
-);
-create index sessions_user on public.sessions (user_id);
-
-create table public.login_attempts (
-  id bigint generated always as identity primary key,
-  email text not null,
-  at timestamptz not null default now()
-);
-create index login_attempts_email on public.login_attempts (email, at);
-
--- One JSON document per section, plus a ":staged" working copy.
-create table public.content (
-  key text primary key check (key in (
-    'events', 'news', 'gallery', 'teams',
-    'events:staged', 'news:staged', 'gallery:staged'
-  )),
-  value jsonb not null,
-  version integer not null default 1,
-  updated_at timestamptz not null default now(),
-  updated_by text
-);
-
-create table public.messages (
-  id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(name) <= 120),
-  email text not null check (char_length(email) <= 200),
-  topic text not null,
-  message text not null check (char_length(message) <= 5000),
-  created_at timestamptz not null default now(),
-  read_at timestamptz,
-  archived boolean not null default false,
-  deleted_at timestamptz
-);
-create index messages_list on public.messages (archived, created_at desc);
-
-create table public.subscribers (
-  id uuid primary key default gen_random_uuid(),
-  email text not null unique check (email = lower(email) and char_length(email) <= 200),
-  created_at timestamptz not null default now(),
-  unsubscribed_at timestamptz
-);
-
-create table public.activity (
-  id bigint generated always as identity primary key,
-  at timestamptz not null default now(),
-  admin text not null,
-  action text not null,
-  target text not null
-);
-
--- One row per image in the R2 bucket, under the same key.
-create table public.media (
-  key text primary key,
-  name text not null,
-  content_type text not null,
-  size integer not null,
-  width integer,
-  height integer,
-  uploaded_at timestamptz not null default now(),
-  uploaded_by text not null
-);
-
--- The browser never talks to Supabase. RLS is on with no policies, so the
--- publishable key can read and write nothing; the server uses the secret key.
-alter table public.profiles enable row level security;
-alter table public.sessions enable row level security;
-alter table public.login_attempts enable row level security;
-alter table public.content enable row level security;
-alter table public.messages enable row level security;
-alter table public.subscribers enable row level security;
-alter table public.activity enable row level security;
-alter table public.media enable row level security;
-revoke all on all tables in schema public from anon, authenticated;
-grant select, insert, update, delete on all tables in schema public to service_role;
-```
+- `content.value` is `json`, not `jsonb`, so saved documents keep their key order.
+- Writes that belong together are database functions, called with
+  `supabase.rpc()`, as `supabase-js` has no transactions: `begin_login`,
+  `create_session` and `log_activity`.
+- Tables and functions added by later migrations are closed to the publishable key
+  by default. A new table still needs its own `enable row level security`.

@@ -13,11 +13,14 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv --include-runtime=false cloudflare-env.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:push": "node scripts/supabase.mjs push",
+    "db:types": "node scripts/supabase.mjs types && npx --yes oxfmt lib/supabase/types.ts",
     "admin:create": "node scripts/create-admin.mjs",
     "test": "node --test"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
+    "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
@@ -37,6 +40,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "wrangler": "^4.170.0"
