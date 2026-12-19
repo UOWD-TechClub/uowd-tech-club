@@ -79,7 +79,7 @@ function harness({ fine = true, reduced = false } = {}) {
     requestAnimationFrame: (callback) => { frames.set(++nextFrame, callback); return nextFrame; },
     cancelAnimationFrame: (id) => frames.delete(id),
   });
-  const tree = compiled.exports.DirectionalCursor();
+  const tree = compiled.exports.DirectionalCursor({});
   const cleanup = effect();
   return {
     cursor, shape, pointer, motion, attributes, frames, tree, cleanup,

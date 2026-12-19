@@ -117,17 +117,14 @@ test("calendar chips wrap without line limits or hidden overflow", () => {
   assert.doesNotMatch(about, /line-clamp|text-overflow:\s*ellipsis/);
 });
 
-test("archive logo grids hug the logo with equal padding on all four sides", () => {
+test("archive logo frames hug the logo, with no padding or height of their own", () => {
   const stack = read("./about/HistoryCardStack.css");
   const frame = rule(stack, ".utc-history-logo-frame");
   assert.match(frame, /width: fit-content;/);
   assert.match(frame, /max-width: 100%;/);
   assert.match(frame, /margin-inline: auto;/);
-  assert.match(frame, /padding: 1rem;/);
-  assert.match(frame, /transform: scale\(1\.08\);/);
-  assert.match(frame, /transform-origin: center;/);
   for (const [, declarations] of stack.matchAll(/\.utc-history-logo-frame\s*\{([^}]+)\}/g)) {
-    assert.doesNotMatch(declarations, /min-height:|padding-(?:inline|block|left|right|top|bottom):/);
+    assert.doesNotMatch(declarations, /min-height:|padding(?:-\w+)?:/);
   }
 });
 

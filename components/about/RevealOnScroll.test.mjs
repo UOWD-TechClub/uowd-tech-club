@@ -22,7 +22,10 @@ function harness(route = "/about", introPlaying = false) {
   vm.runInNewContext(code, {
     module: compiled, exports: compiled.exports,
     require(name) {
-      if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }) };
+      if (name === "react/jsx-runtime") {
+        const jsx = (type, props) => ({ type, props });
+        return { jsx, jsxs: jsx, Fragment: "fragment" };
+      }
       if (name === "react") return {
         useRef: () => ({ current: element }),
         useLayoutEffect: (callback) => { effect = callback; },
@@ -45,7 +48,8 @@ function harness(route = "/about", introPlaying = false) {
     requestAnimationFrame: (callback) => { frames.set(++frameId, callback); return frameId; },
     cancelAnimationFrame: (id) => frames.delete(id),
   });
-  const tree = compiled.exports.RevealOnScroll({ className: "copy", children: "Readable content", replayOnNavigation: route });
+  // The block itself; the script after it hides it before the first paint.
+  const [tree] = compiled.exports.RevealOnScroll({ className: "copy", children: "Readable content", replayOnNavigation: route }).props.children;
   const cleanup = effect();
   return {
     element, shell, tree, frames, listeners, cleanup,
@@ -176,7 +180,7 @@ test("navbar uses actual client navigation events, not hover or modified-click h
 test("archive highlights use the scroll reveal with staggered sweeps and reduced-motion support", () => {
   const page = readFileSync(new URL("../../app/(site)/about/page.tsx", import.meta.url), "utf8");
   assert.match(page, /<RevealOnScroll className="utc-about-history-copy" replayOnNavigation="\/about">[\s\S]*?id="utc-history-heading"[\s\S]*?<\/RevealOnScroll>/);
-  const css = readFileSync(new URL("./AboutStudentHighlight.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./AboutStudentHighlight.css", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   assert.match(css, /\.utc-about-history-copy\[data-reveal="pending"\] \.utc-about-history-highlight\s*\{[^}]*background-size: 0% 100%;[^}]*color: #ffffff;/);
   for (const [child, delay] of [["", 200], [":nth-child(2)", 400], [":nth-child(3)", 600]]) {
     assert.ok(css.includes(`.utc-about-history-copy[data-reveal="shown"] .utc-about-history-highlight${child} {\n  transition-delay: ${delay}ms, ${delay + 180}ms;`));
