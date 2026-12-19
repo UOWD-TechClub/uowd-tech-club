@@ -1,0 +1,5 @@
+# Copy to .dev.vars and fill in. Used by `npm run dev` and `npm run preview`.
+NEXTJS_ENV=development
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=

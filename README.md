@@ -14,6 +14,46 @@ npm run dev        # http://localhost:3000
 `initOpenNextCloudflareForDev()` in `next.config.ts`; `.dev.vars` sets
 `NEXTJS_ENV=development` for it.
 
+## Supabase
+
+The backend is this Next.js app: Server Actions and route handlers, running on
+the Worker. Only that server code talks to Supabase, through
+`lib/supabase/server.ts`. The admin portal still runs on Cloudflare D1 and moves
+over task by task: see `docs/backend-plan.md`.
+
+### Set up your machine
+
+1. Copy `.dev.vars.example` to `.dev.vars` and fill in the development keys. Ask
+   the project lead for them; never put them in a commit, pull request or chat.
+   If you had a `.dev.vars` before it left git, pulling deletes it: make it again.
+2. Only to change the database: create `supabase/.env` with the connection string
+   from the dashboard (**Connect → Session pooler**), with the database password
+   filled in. Percent-encode special characters in the password.
+
+   ```bash
+   SUPABASE_DB_URL=postgresql://postgres.<project>:<password>@<host>:5432/postgres
+   ```
+
+| Where | Keys |
+| --- | --- |
+| `npm run dev`, `npm run preview` | `.dev.vars` |
+| The live site | `npx wrangler secret put SUPABASE_URL`, then the same for `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` |
+
+**Keep these out of `.env` files in the project root.** OpenNext copies every
+value in them into the Worker it builds, and the live site would fall back to them
+if a secret were missing.
+
+### Change the database
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:push -- --dry-run` | Lists the migrations that have not been applied. |
+| `npm run db:push` | Applies them. |
+| `npm run db:types` | Regenerates `lib/supabase/types.ts` from the database. |
+
+Schema changes are always a new file in `supabase/migrations/`, named
+`<YYYYMMDDHHMMSS>_<name>.sql`. A new table needs `enable row level security`.
+
 ## Site URL (required for production)
 
 Canonical links, Open Graph and Twitter tags, `sitemap.xml` and `robots.txt`
