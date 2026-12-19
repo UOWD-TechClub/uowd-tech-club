@@ -64,8 +64,10 @@ keeps one workstream (column) throughout, so they stay in files they already kno
 | **Phase 3: finish and launch** | 3.1 Production database, remove D1 | 3.2 Access and key checks | 3.4 Domain, go-live, final test | 3.3 Form protection, real links |
 
 A phase ends when all four tasks are merged into `main` and the admin portal still
-works. D1 (Cloudflare's database) stays connected until 3.1, so unfinished
-parts keep working meanwhile.
+works. D1 (Cloudflare's database) stays available on your own machine until 3.1, so
+unfinished parts keep working there. The deployed site has no D1: until a part is
+moved, its public pages show the built-in content, and sign-in and the contact
+form don't work.
 
 **Everyone, first:** read `AGENTS.md`. This Next.js version differs from most
 tutorials, and its guides are in `node_modules/next/dist/docs/`.
@@ -289,8 +291,9 @@ overview with no invented names.
    others in `lib/cms/defaults.ts`). Visitors see those if Supabase is
    unreachable, and today that means placeholder events.
 4. Once nothing uses it, remove D1: `lib/cms/db.ts`, `migrations/`,
-   `scripts/seed-inbox.sql`, the binding in `wrangler.jsonc` and the
-   `db:migrate:*` scripts. Run `npm run cf-typegen` and update the README.
+   `scripts/seed-inbox.sql`, the `local` environment in `wrangler.jsonc`
+   (and the places that name it: `next.config.ts`, `package.json`) and the
+   `db:migrate:local` script. Run `npm run cf-typegen` and update the README.
 
 **Done when:** searching the code for `getDb` and `d1_databases` finds nothing, the
 site runs on production data, and a backup has been restored once as a test.

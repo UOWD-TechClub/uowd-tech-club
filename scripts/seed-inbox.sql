@@ -1,12 +1,12 @@
 -- Sample contact messages for the admin Inbox, for the local database only:
 --
---   npx wrangler d1 execute DB --local --file=scripts/seed-inbox.sql
+--   npx wrangler d1 execute DB --env local --local --file=scripts/seed-inbox.sql
 --
 -- Run the migrations first (npm run db:migrate:local). Every id starts with
 -- "demo-", and running it again replaces them. Times are
 -- counted back from now, so the inbox always looks recent. To take them out:
 --
---   npx wrangler d1 execute DB --local --command "DELETE FROM messages WHERE id LIKE 'demo-%'"
+--   npx wrangler d1 execute DB --env local --local --command "DELETE FROM messages WHERE id LIKE 'demo-%'"
 --
 -- The names and companies are made up; the emails use example.com.
 

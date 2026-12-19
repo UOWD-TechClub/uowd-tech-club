@@ -75,7 +75,7 @@ const dir = mkdtempSync(join(tmpdir(), "utc-admin-"));
 const file = join(dir, "create-admin.sql");
 writeFileSync(file, sql);
 try {
-  execFileSync("npx", ["wrangler", "d1", "execute", "DB", remote ? "--remote" : "--local", `--file=${file}`, "--yes"], {
+  execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--env", "local", remote ? "--remote" : "--local", `--file=${file}`, "--yes"], {
     stdio: ["ignore", "ignore", "inherit"],
     shell: process.platform === "win32",
   });

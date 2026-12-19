@@ -41,6 +41,6 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-// Gives `next dev` the Cloudflare bindings (wrangler.jsonc) through
-// getCloudflareContext(). See https://opennext.js.org/cloudflare/get-started
-initOpenNextCloudflareForDev();
+// Gives `next dev` the Cloudflare bindings (the "local" environment in
+// wrangler.jsonc) through getCloudflareContext(). See https://opennext.js.org/cloudflare/get-started
+initOpenNextCloudflareForDev({ environment: "local" });

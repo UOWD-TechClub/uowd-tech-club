@@ -17,23 +17,10 @@
 		}
 	],
 	// The incremental cache is still served from the static assets (see
-	// open-next.config.ts): pages that show editable content read it from D1
-	// on each request instead of being revalidated.
+	// open-next.config.ts): pages that show editable content read it from the
+	// database on each request instead of being revalidated.
 	// See https://opennext.js.org/cloudflare/caching
 	//
-	// The admin portal's database: accounts, sessions, editable content, the
-	// contact inbox. Create it with `npx wrangler d1 create uowd-tech-club`,
-	// paste the id it prints over database_id, then `npm run db:migrate:remote`.
-	// Local development (`next dev`, `npm run preview`) uses a local copy and
-	// needs no id: run `npm run db:migrate:local` once.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "uowd-tech-club",
-			"database_id": "REPLACE_WITH_D1_DATABASE_ID",
-			"migrations_dir": "migrations"
-		}
-	],
 	// Images uploaded in the admin portal, served at /media/<key>. Create it
 	// with `npx wrangler r2 bucket create uowd-tech-club-media`.
 	"r2_buckets": [
@@ -49,5 +36,38 @@
 	},
 	"observability": {
 		"enabled": true
+	},
+	"env": {
+		// Used by `next dev`, `npm run preview` and the D1 scripts, never
+		// deployed. It adds the old D1 database, which the code not yet moved to
+		// Supabase still needs on your machine (docs/backend-plan.md, task 3.1
+		// removes it). Run `npm run db:migrate:local` once. Keep database_id as it
+		// is: the local data is stored under it. Environments do not inherit
+		// bindings, so the others are repeated here.
+		"local": {
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "uowd-tech-club",
+					"database_id": "REPLACE_WITH_D1_DATABASE_ID",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "MEDIA",
+					"bucket_name": "uowd-tech-club-media"
+				}
+			],
+			"services": [
+				{
+					"binding": "WORKER_SELF_REFERENCE",
+					"service": "uowd-tech-club-local"
+				}
+			],
+			"images": {
+				"binding": "IMAGES"
+			}
+		}
 	}
 }
