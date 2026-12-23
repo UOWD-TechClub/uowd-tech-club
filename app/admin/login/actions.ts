@@ -1,48 +1,43 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getDb } from "@/lib/cms/db";
-import { DUMMY_HASH, verifyPassword } from "@/lib/auth/password";
+import { getSupabase, newAuthClient } from "@/lib/supabase/server";
 import { createSession, endSession } from "@/lib/auth/session";
 
 export type LoginState = { error?: string; email?: string };
 
 // After this many failed tries for one email in the window, sign-in is locked
-// for that email until the window passes.
-const MAX_FAILURES = 5;
-const WINDOW_MS = 15 * 60 * 1000;
-
+// for that email until the window passes. (Enforced by begin_login in the DB:
+// 5 attempts per 15 minutes.)
 export async function signIn(_previous: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password.", email };
 
-  const db = await getDb();
-  const since = Date.now() - WINDOW_MS;
-  const failures = await db
-    .prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND at > ?")
-    .bind(email, since)
-    .first<{ n: number }>();
-  if ((failures?.n ?? 0) >= MAX_FAILURES) {
+  const supabase = await getSupabase();
+  const { data: allowed, error: beginError } = await supabase.rpc("begin_login", { p_email: email });
+  if (beginError) throw beginError;
+  if (!allowed) {
     return { error: "Too many failed attempts. Wait 15 minutes, then try again.", email };
   }
 
-  const admin = await db
-    .prepare("SELECT id, password_hash FROM admins WHERE email = ?")
-    .bind(email)
-    .first<{ id: string; password_hash: string }>();
-  // Check a password even when the email is unknown, so both cases take as long.
-  const valid = await verifyPassword(password, admin?.password_hash ?? DUMMY_HASH);
-  if (!admin || !valid) {
-    await db.batch([
-      db.prepare("INSERT INTO login_attempts (email, at) VALUES (?, ?)").bind(email, Date.now()),
-      db.prepare("DELETE FROM login_attempts WHERE at < ?").bind(since),
-    ]);
+  const auth = await newAuthClient();
+  const { data: authData, error: authError } = await auth.auth.signInWithPassword({ email, password });
+  if (authError || !authData.user) {
     return { error: "That email and password don't match an admin account.", email };
   }
 
-  await db.prepare("DELETE FROM login_attempts WHERE email = ?").bind(email).run();
-  await createSession(admin.id);
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", authData.user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) {
+    return { error: "That email and password don't match an admin account.", email };
+  }
+
+  await createSession(profile.id);
   redirect("/admin");
 }
 
