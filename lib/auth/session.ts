@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getSupabase } from "@/lib/supabase/server";
 import { canEdit, parseRoles, SECTION_PATHS, type Role } from "./roles";
 
@@ -49,31 +50,34 @@ export async function endSession() {
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
     const supabase = await getSupabase();
-    await supabase.from("sessions").delete().eq("token_hash", await hashToken(token));
+    const { error } = await supabase.from("sessions").delete().eq("token_hash", await hashToken(token));
+    if (error) throw error;
   }
   store.delete(SESSION_COOKIE);
 }
 
-/** The signed-in admin, or null. */
-export async function getAdmin(): Promise<Admin | null> {
+/** The signed-in admin, or null. Read once per request. */
+export const getAdmin = cache(async (): Promise<Admin | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const supabase = await getSupabase();
   const tokenHash = await hashToken(token);
   const now = new Date().toISOString();
-  const { data: session } = await supabase
+  const { data: session, error: sessionError } = await supabase
     .from("sessions")
     .select("user_id")
     .eq("token_hash", tokenHash)
     .gt("expires_at", now)
     .maybeSingle();
+  if (sessionError) throw sessionError;
   if (!session) return null;
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, email, name, roles")
     .eq("id", session.user_id)
     .maybeSingle();
+  if (profileError) throw profileError;
   if (!profile) return null;
 
   return {
@@ -82,8 +86,7 @@ export async function getAdmin(): Promise<Admin | null> {
     name: profile.name,
     roles: parseRoles(profile.roles.join(",")),
   };
-}
-
+});
 
 /** The signed-in admin. Anyone else is sent to the sign-in page. */
 export async function requireAdmin(): Promise<Admin> {
