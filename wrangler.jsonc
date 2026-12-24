@@ -5,6 +5,10 @@
 	// The club's Cloudflare account (not a secret). Named here because most
 	// people can use more than one, and the buckets below are only in this one.
 	"account_id": "0d4ac0b3f5756e5fd188a9a45f61d7f8",
+	// Online at uowd-tech-club.utccloudflare.workers.dev. Uploaded versions get no
+	// public address of their own: old ones would stay reachable after a fix.
+	"workers_dev": true,
+	"preview_urls": false,
 	"compatibility_date": "2026-11-29",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {

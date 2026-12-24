@@ -43,7 +43,8 @@ over task by task: see `docs/backend-plan.md`.
 
 **Keep these out of `.env` files in the project root.** OpenNext copies every
 value in them into the Worker it builds, and the live site would fall back to them
-if a secret were missing.
+if a secret were missing. Don't add them as plain-text variables in the Cloudflare
+dashboard either: every deploy deletes those, and keeps the secrets.
 
 ### Change the database
 
@@ -121,6 +122,8 @@ Then:
 
 ### Setup notes
 
+- **Address**: the test site is at <https://uowd-tech-club.utccloudflare.workers.dev>.
+  It uses the development database and the live bucket.
 - **Plan**: the site needs Workers Paid ($5 a month). Workers Free allows 10 ms
   of CPU per request, and here a page takes about 70 ms and an event's or
   story's link preview over 700 ms. Tested on a free account in December 2026:
