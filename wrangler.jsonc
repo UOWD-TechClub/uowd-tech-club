@@ -2,6 +2,9 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": ".open-next/worker.js",
 	"name": "uowd-tech-club",
+	// The club's Cloudflare account (not a secret). Named here because most
+	// people can use more than one, and the buckets below are only in this one.
+	"account_id": "0d4ac0b3f5756e5fd188a9a45f61d7f8",
 	"compatibility_date": "2026-11-29",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
@@ -21,8 +24,8 @@
 	// database on each request instead of being revalidated.
 	// See https://opennext.js.org/cloudflare/caching
 	//
-	// Images uploaded in the admin portal, served at /media/<key>. Create it
-	// with `npx wrangler r2 bucket create uowd-tech-club-media`.
+	// Images uploaded to the live site's admin portal, served at /media/<key>.
+	// Local work uses another bucket: see "local" below.
 	"r2_buckets": [
 		{
 			"binding": "MEDIA",
@@ -53,10 +56,13 @@
 					"migrations_dir": "migrations"
 				}
 			],
+			// The development bucket, on Cloudflare and not on your disk ("remote"),
+			// so everyone sharing the development database also sees its images.
 			"r2_buckets": [
 				{
 					"binding": "MEDIA",
-					"bucket_name": "uowd-tech-club-media"
+					"bucket_name": "uowd-tech-club-media-dev",
+					"remote": true
 				}
 			],
 			"services": [

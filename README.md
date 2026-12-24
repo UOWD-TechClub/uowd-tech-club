@@ -11,7 +11,8 @@ npm run dev        # http://localhost:3000
 ```
 
 `next dev` gets the Cloudflare bindings from the `local` environment in
-`wrangler.jsonc` (which adds the D1 database, never deployed) through
+`wrangler.jsonc` (which adds the D1 database, never deployed, and the shared
+[development bucket](#uploaded-images)) through
 `initOpenNextCloudflareForDev()` in `next.config.ts`; `.dev.vars` sets
 `NEXTJS_ENV=development` for it.
 
@@ -54,6 +55,31 @@ if a secret were missing.
 
 Schema changes are always a new file in `supabase/migrations/`, named
 `<YYYYMMDDHHMMSS>_<name>.sql`. A new table needs `enable row level security`.
+
+## Uploaded images
+
+Images uploaded in the admin portal are kept in Cloudflare R2 and served at
+`/media/<key>`. Each has a row in the Supabase `media` table.
+
+| Bucket | Used by |
+| --- | --- |
+| `uowd-tech-club-media` | The live site |
+| `uowd-tech-club-media-dev` | `npm run dev` and `npm run preview` on every computer |
+
+The development bucket is on Cloudflare and not on your disk, so an image one
+person uploads shows for everyone who shares the development database. To use it,
+ask the project lead for access to the club's Cloudflare account, run
+`npx wrangler login` once, and restart. Without a login, `npm run dev` still
+works, but it prints a warning, uploaded images don't load and new uploads fail;
+`npm run preview` doesn't start.
+
+The two buckets are made once per Cloudflare account, which needs an R2
+subscription (free up to 10 GB):
+
+```bash
+npx wrangler r2 bucket create uowd-tech-club-media
+npx wrangler r2 bucket create uowd-tech-club-media-dev
+```
 
 ## Site URL (required for production)
 

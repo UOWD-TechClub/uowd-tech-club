@@ -65,9 +65,10 @@ keeps one workstream (column) throughout, so they stay in files they already kno
 
 A phase ends when all four tasks are merged into `main` and the admin portal still
 works. D1 (Cloudflare's database) stays available on your own machine until 3.1, so
-unfinished parts keep working there. The deployed site has no D1: until a part is
-moved, its public pages show the built-in content, and sign-in and the contact
-form don't work.
+unfinished parts keep working there. The deployed site has no D1. Until the parts
+that use it are moved, its public pages show the built-in content, the contact
+form doesn't work, and the admin portal's pages stay empty after sign-in (every
+one shows the inbox's unread count, which 1.4 moves).
 
 **Everyone, first:** read `AGENTS.md`. This Next.js version differs from most
 tutorials, and its guides are in `node_modules/next/dist/docs/`.
@@ -177,9 +178,9 @@ signs them out on their next click.
 
 1. Create `uowd-tech-club-media` (live) and `uowd-tech-club-media-dev`. Set up the
    `MEDIA` binding so local work uses the development bucket remotely
-   (`preview_bucket_name` and `remote: true`). Otherwise each person's uploads
-   stay on their own laptop while the database is shared, and everyone else sees
-   broken images. Check this first, with two laptops.
+   (`remote: true` in the `local` environment of `wrangler.jsonc`). Otherwise each
+   person's uploads stay on their own laptop while the database is shared, and
+   everyone else sees broken images. Check this first, with two laptops.
 2. Move `getMediaBucket()` out of `lib/cms/db.ts` into `lib/media/bucket.ts`.
 3. Upload route: save the image record in the Supabase `media` table. If that
    fails, delete the file again. Keep the type, 8 MB, role and origin checks.
