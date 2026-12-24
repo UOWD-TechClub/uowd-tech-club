@@ -10,7 +10,8 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-`next dev` gets the Cloudflare bindings from `wrangler.jsonc` through
+`next dev` gets the Cloudflare bindings from the `local` environment in
+`wrangler.jsonc` (which adds the D1 database, never deployed) through
 `initOpenNextCloudflareForDev()` in `next.config.ts`; `.dev.vars` sets
 `NEXTJS_ENV=development` for it.
 
