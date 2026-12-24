@@ -2,12 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getDb } from "@/lib/cms/db";
+import { getSupabase } from "@/lib/supabase/server";
 import { canEdit, parseRoles, SECTION_PATHS, type Role } from "./roles";
 
 // Admin sessions: a random token in an HttpOnly cookie, with only its SHA-256
-// stored in D1. Every admin page and every admin action checks it here, on the
-// server (the Data Access Layer pattern), so nothing in the browser can skip it.
+// stored in Supabase. Every admin page and every admin action checks it here, on
+// the server (the Data Access Layer pattern), so nothing in the browser can skip it.
 
 export const SESSION_COOKIE = "utc_admin_session";
 const SESSION_DAYS = 7;
@@ -27,17 +27,15 @@ function newToken() {
 }
 
 export async function createSession(adminId: string) {
-  const db = await getDb();
+  const supabase = await getSupabase();
   const token = newToken();
-  const now = Date.now();
-  const expires = now + SESSION_DAYS * DAY;
-  await db.batch([
-    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
-    db
-      .prepare("INSERT INTO sessions (token_hash, admin_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-      .bind(await hashToken(token), adminId, now, expires),
-    db.prepare("UPDATE admins SET last_login_at = ? WHERE id = ?").bind(now, adminId),
-  ]);
+  const expires = Date.now() + SESSION_DAYS * DAY;
+  const { error } = await supabase.rpc("create_session", {
+    p_user_id: adminId,
+    p_token_hash: await hashToken(token),
+    p_expires_at: new Date(expires).toISOString(),
+  });
+  if (error) throw error;
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -51,8 +49,9 @@ export async function endSession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
-    const db = await getDb();
-    await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hashToken(token)).run();
+    const supabase = await getSupabase();
+    const { error } = await supabase.from("sessions").delete().eq("token_hash", await hashToken(token));
+    if (error) throw error;
   }
   store.delete(SESSION_COOKIE);
 }
@@ -61,16 +60,32 @@ export async function endSession() {
 export const getAdmin = cache(async (): Promise<Admin | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const db = await getDb();
-  const row = await db
-    .prepare(
-      `SELECT admins.id, admins.email, admins.name, admins.roles FROM sessions
-       JOIN admins ON admins.id = sessions.admin_id
-       WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
-    )
-    .bind(await hashToken(token), Date.now())
-    .first<Omit<Admin, "roles"> & { roles: string }>();
-  return row ? { ...row, roles: parseRoles(row.roles) } : null;
+  const supabase = await getSupabase();
+  const tokenHash = await hashToken(token);
+  const now = new Date().toISOString();
+  const { data: session, error: sessionError } = await supabase
+    .from("sessions")
+    .select("user_id")
+    .eq("token_hash", tokenHash)
+    .gt("expires_at", now)
+    .maybeSingle();
+  if (sessionError) throw sessionError;
+  if (!session) return null;
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, email, name, roles")
+    .eq("id", session.user_id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) return null;
+
+  return {
+    id: profile.id,
+    email: profile.email,
+    name: profile.name,
+    roles: parseRoles(profile.roles.join(",")),
+  };
 });
 
 /** The signed-in admin. Anyone else is sent to the sign-in page. */
