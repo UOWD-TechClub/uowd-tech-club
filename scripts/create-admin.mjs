@@ -1,36 +1,24 @@
 #!/usr/bin/env node
 // Creates an admin account for the admin portal, or resets an existing
-// admin's password. There is no sign-up page: the first admin is made here,
+// user's password. There is no sign-up page: the first admin is made here,
 // and admins can add other users, each with their roles, from the portal's
-// Users page. Accounts made here have the admin role (every section).
+// Users page. Accounts made here have the admin role (every section); a
+// password reset keeps the roles the user already has.
 //
 //   npm run admin:create -- --email you@example.com --name "Your Name"            (local/dev Supabase)
 //   npm run admin:create -- --email you@example.com --name "Your Name" --remote   (production Supabase)
 //
-// Requires SUPABASE_URL and SUPABASE_SECRET_KEY in the environment (e.g. from .dev.vars for local,
-// or the project's live secrets for --remote). The password is asked for (hidden), or taken from
-// ADMIN_PASSWORD. Never commit secrets.
+// SUPABASE_URL and SUPABASE_SECRET_KEY come from .dev.vars, or with --remote from the shell. The
+// password is asked for (hidden), or taken from ADMIN_PASSWORD. Never commit secrets.
 
 import { createClient } from "@supabase/supabase-js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { parseEnv } from "node:util";
 
 function arg(name) {
   const index = process.argv.indexOf(`--${name}`);
   return index === -1 ? undefined : process.argv[index + 1];
-}
-
-function loadDotVars(file) {
-  try {
-    for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
-      const match = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/);
-      if (!match) continue;
-      const value = match[2].replace(/^['"]|['"]$/g, "");
-      if (!(match[1] in process.env)) process.env[match[1]] = value;
-    }
-  } catch {
-    // .dev.vars is optional when env vars are provided directly.
-  }
 }
 
 function askHidden(question) {
@@ -64,13 +52,14 @@ if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name) {
   process.exit(1);
 }
 
-if (!remote) loadDotVars(".dev.vars");
-
-const url = process.env.SUPABASE_URL;
-const secretKey = process.env.SUPABASE_SECRET_KEY;
+// Without --remote, the shell's keys are ignored: they may be production's, left
+// over from an earlier run, and only --remote asks before it writes.
+let keys = process.env;
+if (!remote) keys = existsSync(".dev.vars") ? parseEnv(readFileSync(".dev.vars", "utf8")) : {};
+const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secretKey } = keys;
 if (!url || !secretKey) {
   console.error(
-    "Missing SUPABASE_URL or SUPABASE_SECRET_KEY. Set them in the environment (locally via .dev.vars; for --remote use the live project secrets).",
+    `Missing SUPABASE_URL or SUPABASE_SECRET_KEY. Set them in ${remote ? "the shell, to the live project's values" : ".dev.vars (see the README)"}.`,
   );
   process.exit(1);
 }
@@ -110,7 +99,11 @@ async function findUserByEmail(targetEmail) {
 
 const existing = await findUserByEmail(email);
 let userId;
+let roles = ["admin"];
 if (existing) {
+  const { data: profile, error: rolesError } = await supabase.from("profiles").select("roles").eq("id", existing.id).maybeSingle();
+  if (rolesError) throw rolesError;
+  if (profile) roles = profile.roles;
   const { error } = await supabase.auth.admin.updateUserById(existing.id, { password, email_confirm: true });
   if (error) throw error;
   userId = existing.id;
@@ -124,9 +117,9 @@ if (existing) {
   userId = data.user.id;
 }
 
-// Upsert the portal profile (admin role = every section). Resets sign existing sessions out.
+// Upsert the portal profile. Resets sign existing sessions out.
 const { error: profileError } = await supabase.from("profiles").upsert(
-  { id: userId, email, name, roles: ["admin"] },
+  { id: userId, email, name, roles },
   { onConflict: "id" },
 );
 if (profileError) throw profileError;
@@ -134,4 +127,4 @@ if (profileError) throw profileError;
 const { error: sessionError } = await supabase.from("sessions").delete().eq("user_id", userId);
 if (sessionError) throw sessionError;
 
-console.log(`Admin ${email} is ready${remote ? " on the live site" : " in the configured Supabase project"}. Sign in at /admin/login.`);
+console.log(`${email} is ready ${remote ? "on the live site" : "in the .dev.vars project"} (roles: ${roles.join(", ")}). Sign in at /admin/login.`);
