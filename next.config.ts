@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // The link previews' font, imported as its bytes (lib/og.tsx).
+      "*.ttf": { type: "bytes" },
     },
   },
 };
