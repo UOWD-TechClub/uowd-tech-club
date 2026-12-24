@@ -70,7 +70,8 @@ The development bucket is on Cloudflare and not on your disk, so an image one
 person uploads shows for everyone who shares the development database. To use it:
 
 1. Ask the project lead to invite you to the club's Cloudflare account, the one
-   named in `wrangler.jsonc`. A login of your own is not enough.
+   named in `wrangler.jsonc` (**Members → Invite members**, role **Workers
+   Platform Admin**). A login of your own is not enough.
 2. Run `npx wrangler login` once, then restart `npm run dev`.
 
 Until then `npm run dev` still works, but it prints a warning, uploaded images
@@ -120,6 +121,10 @@ Then:
 
 ### Setup notes
 
+- **Plan**: the site needs Workers Paid ($5 a month). Workers Free allows 10 ms
+  of CPU per request, and here a page takes about 70 ms and an event's or
+  story's link preview over 700 ms. Tested on a free account in December 2026:
+  the first visits worked, then pages were cut off or failed with error 1102.
 - **Cache**: the site is fully prerendered and nothing revalidates, so
   `open-next.config.ts` uses the read-only static-assets incremental cache. No
   R2 bucket, queue or D1 tag cache is needed. If pages start using
