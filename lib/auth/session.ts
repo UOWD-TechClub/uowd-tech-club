@@ -1,7 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { cache } from "react";
 import { getSupabase } from "@/lib/supabase/server";
 import { canEdit, parseRoles, SECTION_PATHS, type Role } from "./roles";
 
@@ -55,8 +54,8 @@ export async function endSession() {
   store.delete(SESSION_COOKIE);
 }
 
-/** The signed-in admin, or null. Read once per request. */
-export const getAdmin = cache(async (): Promise<Admin | null> => {
+/** The signed-in admin, or null. */
+export async function getAdmin(): Promise<Admin | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const supabase = await getSupabase();
@@ -77,8 +76,14 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
     .maybeSingle();
   if (!profile) return null;
 
-  return { id: profile.id, email: profile.email, name: profile.name, roles: parseRoles(profile.roles.join(",")) };
-});
+  return {
+    id: profile.id,
+    email: profile.email,
+    name: profile.name,
+    roles: parseRoles(profile.roles.join(",")),
+  };
+}
+
 
 /** The signed-in admin. Anyone else is sent to the sign-in page. */
 export async function requireAdmin(): Promise<Admin> {
