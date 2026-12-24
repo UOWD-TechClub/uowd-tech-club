@@ -27,6 +27,6 @@ export interface R2Bucket {
 export async function getMediaBucket(): Promise<R2Bucket> {
   const { env } = await getCloudflareContext({ async: true });
   const { MEDIA } = env as unknown as { MEDIA?: R2Bucket };
-  if (!MEDIA) throw new Error("The MEDIA binding is not available. Locally, run `npx wrangler login` and restart; otherwise check r2_buckets in wrangler.jsonc.");
+  if (!MEDIA) throw new Error("The MEDIA binding is not available. Locally, see \"Uploaded images\" in the README; otherwise check r2_buckets in wrangler.jsonc.");
   return MEDIA;
 }

@@ -45,16 +45,17 @@ const nextConfig: NextConfig = {
 /**
  * Gives `next dev` the Cloudflare bindings (the "local" environment in
  * wrangler.jsonc) through getCloudflareContext(). The media bucket there is
- * shared and remote, so it needs a Cloudflare login. Without one, only uploaded
- * images stop working: a bucket on this computer would hide the problem, and
- * leave everyone else on the shared database with broken images.
+ * shared and remote, so it needs a Cloudflare login with access to the club's
+ * account. Without one, only uploaded images stop working: a bucket on this
+ * computer would hide the problem, and leave everyone else on the shared
+ * database with broken images.
  * See https://opennext.js.org/cloudflare/get-started
  */
 async function connectCloudflare() {
   try {
     await initOpenNextCloudflareForDev({ environment: "local" });
   } catch (error) {
-    console.warn("Uploaded images are off: could not reach the shared media bucket. Run `npx wrangler login`, then restart (see the README).", error);
+    console.warn("Uploaded images are off: no access to the shared media bucket. See \"Uploaded images\" in the README.", error);
     await initOpenNextCloudflareForDev({ environment: "local", remoteBindings: false });
     Reflect.deleteProperty((await getCloudflareContext({ async: true })).env, "MEDIA");
   }

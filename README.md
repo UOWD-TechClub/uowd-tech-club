@@ -67,11 +67,14 @@ Images uploaded in the admin portal are kept in Cloudflare R2 and served at
 | `uowd-tech-club-media-dev` | `npm run dev` and `npm run preview` on every computer |
 
 The development bucket is on Cloudflare and not on your disk, so an image one
-person uploads shows for everyone who shares the development database. To use it,
-ask the project lead for access to the club's Cloudflare account, run
-`npx wrangler login` once, and restart. Without a login, `npm run dev` still
-works, but it prints a warning, uploaded images don't load and new uploads fail;
-`npm run preview` doesn't start.
+person uploads shows for everyone who shares the development database. To use it:
+
+1. Ask the project lead to invite you to the club's Cloudflare account, the one
+   named in `wrangler.jsonc`. A login of your own is not enough.
+2. Run `npx wrangler login` once, then restart `npm run dev`.
+
+Until then `npm run dev` still works, but it prints a warning, uploaded images
+don't load and new uploads fail. `npm run preview` doesn't start.
 
 The two buckets are made once per Cloudflare account, which needs an R2
 subscription (free up to 10 GB):
