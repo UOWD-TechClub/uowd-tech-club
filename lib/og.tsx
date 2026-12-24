@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import chakra from "@/assets/fonts/ChakraPetch-Bold.ttf";
 
 // Shared look for the generated Open Graph images: the brand blue with the
 // site's grid, the >_UTC mark, a mono kicker line, a large title and a
-// footer line. They are PNGs, made at build time: social sites and chat apps
-// do not reliably read AVIF.
+// footer line. They are PNGs, as social sites and chat apps do not reliably
+// read AVIF. The font is part of the bundle (the *.ttf rule in next.config.ts):
+// events and stories make theirs on request, and the Worker has no file system.
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
@@ -25,10 +25,6 @@ type OgCard = {
 };
 
 export function ogImage({ kicker, title, footer, accent }: OgCard) {
-  // Read synchronously: with Cache Components an async file read stops the
-  // route prerendering, and these images must be made at build time (the
-  // Worker has no file system to read the font from at request time).
-  const chakra = readFileSync(join(process.cwd(), "assets/fonts/ChakraPetch-Bold.ttf"));
   // Long titles step down so they stay within three lines.
   const size = title.length > 48 ? 64 : title.length > 28 ? 80 : 104;
 
@@ -79,7 +75,7 @@ export function ogImage({ kicker, title, footer, accent }: OgCard) {
     ),
     {
       ...OG_SIZE,
-      fonts: [{ name: "Chakra Petch", data: chakra, style: "normal", weight: 700 }],
+      fonts: [{ name: "Chakra Petch", data: Buffer.from(chakra), style: "normal", weight: 700 }],
     },
   );
 }

@@ -1,9 +1,9 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-// The Cloudflare bindings the admin portal uses (wrangler.jsonc). The project
-// does not ship the Workers runtime types, so these describe just the parts of
-// D1 and R2 that are called here.
+// The D1 binding the admin portal uses (wrangler.jsonc). The project does not
+// ship the Workers runtime types, so these describe just the parts of D1 that
+// are called here.
 
 export type D1Result<T> = { results: T[]; success: boolean; meta: { changes?: number; last_row_id?: number } };
 
@@ -19,24 +19,7 @@ export interface D1Database {
   batch(statements: D1PreparedStatement[]): Promise<D1Result<unknown>[]>;
 }
 
-export interface R2ObjectBody {
-  body: ReadableStream;
-  httpEtag: string;
-  size: number;
-  httpMetadata?: { contentType?: string };
-}
-
-export interface R2Bucket {
-  put(
-    key: string,
-    value: ArrayBuffer | ReadableStream | string,
-    options?: { httpMetadata?: { contentType?: string; cacheControl?: string } },
-  ): Promise<unknown>;
-  get(key: string): Promise<R2ObjectBody | null>;
-  delete(key: string | string[]): Promise<void>;
-}
-
-type Bindings = { DB?: D1Database; MEDIA?: R2Bucket };
+type Bindings = { DB?: D1Database };
 
 async function bindings(): Promise<Bindings> {
   const { env } = await getCloudflareContext({ async: true });
@@ -66,11 +49,4 @@ export async function tryGetDb(): Promise<D1Database | null> {
   } catch {
     return null;
   }
-}
-
-/** The R2 bucket for uploaded images. Throws when the binding is missing. */
-export async function getMediaBucket(): Promise<R2Bucket> {
-  const { MEDIA } = await bindings();
-  if (!MEDIA) throw new StorageUnavailableError("MEDIA");
-  return MEDIA;
 }

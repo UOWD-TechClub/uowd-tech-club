@@ -10,7 +10,9 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-`next dev` gets the Cloudflare bindings from `wrangler.jsonc` through
+`next dev` gets the Cloudflare bindings from the `local` environment in
+`wrangler.jsonc` (which adds the D1 database, never deployed, and the shared
+[development bucket](#uploaded-images)) through
 `initOpenNextCloudflareForDev()` in `next.config.ts`; `.dev.vars` sets
 `NEXTJS_ENV=development` for it.
 
@@ -41,7 +43,8 @@ over task by task: see `docs/backend-plan.md`.
 
 **Keep these out of `.env` files in the project root.** OpenNext copies every
 value in them into the Worker it builds, and the live site would fall back to them
-if a secret were missing.
+if a secret were missing. Don't add them as plain-text variables in the Cloudflare
+dashboard either: every deploy deletes those, and keeps the secrets.
 
 ### Change the database
 
@@ -53,6 +56,35 @@ if a secret were missing.
 
 Schema changes are always a new file in `supabase/migrations/`, named
 `<YYYYMMDDHHMMSS>_<name>.sql`. A new table needs `enable row level security`.
+
+## Uploaded images
+
+Images uploaded in the admin portal are kept in Cloudflare R2 and served at
+`/media/<key>`. Each has a row in the Supabase `media` table.
+
+| Bucket | Used by |
+| --- | --- |
+| `uowd-tech-club-media` | The live site |
+| `uowd-tech-club-media-dev` | `npm run dev` and `npm run preview` on every computer |
+
+The development bucket is on Cloudflare and not on your disk, so an image one
+person uploads shows for everyone who shares the development database. To use it:
+
+1. Ask the project lead to invite you to the club's Cloudflare account, the one
+   named in `wrangler.jsonc` (**Members → Invite members**, role **Workers
+   Platform Admin**). A login of your own is not enough.
+2. Run `npx wrangler login` once, then restart `npm run dev`.
+
+Until then `npm run dev` still works, but it prints a warning, uploaded images
+don't load and new uploads fail. `npm run preview` doesn't start.
+
+The two buckets are made once per Cloudflare account, which needs an R2
+subscription (free up to 10 GB):
+
+```bash
+npx wrangler r2 bucket create uowd-tech-club-media
+npx wrangler r2 bucket create uowd-tech-club-media-dev
+```
 
 ## Site URL (required for production)
 
@@ -90,6 +122,12 @@ Then:
 
 ### Setup notes
 
+- **Address**: the test site is at <https://uowd-tech-club.utccloudflare.workers.dev>.
+  It uses the development database and the live bucket.
+- **Plan**: the site needs Workers Paid ($5 a month). Workers Free allows 10 ms
+  of CPU per request, and here a page takes about 70 ms and an event's or
+  story's link preview over 700 ms. Tested on a free account in December 2026:
+  the first visits worked, then pages were cut off or failed with error 1102.
 - **Cache**: the site is fully prerendered and nothing revalidates, so
   `open-next.config.ts` uses the read-only static-assets incremental cache. No
   R2 bucket, queue or D1 tag cache is needed. If pages start using

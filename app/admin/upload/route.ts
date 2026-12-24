@@ -1,11 +1,13 @@
 import { canEdit } from "@/lib/auth/roles";
 import { getAdmin } from "@/lib/auth/session";
-import { getDb, getMediaBucket } from "@/lib/cms/db";
 import { MEDIA_PREFIX } from "@/lib/media";
+import { getMediaBucket } from "@/lib/media/bucket";
+import { getSupabase } from "@/lib/supabase/server";
 
 // Takes one image from the admin portal (already resized in the browser) and
 // keeps it in the MEDIA R2 bucket under a new random key, served at
-// /media/<key>. Only for users whose roles change a section with images.
+// /media/<key>, with a row in the Supabase `media` table. Only for users whose
+// roles change a section with images.
 
 const TYPES: Record<string, string> = {
   "image/webp": "webp",
@@ -42,16 +44,27 @@ export async function POST(request: Request) {
   const now = new Date();
   const key = `uploads/${now.getUTCFullYear()}/${crypto.randomUUID()}.${extension}`;
 
-  await (await getMediaBucket()).put(key, await file.arrayBuffer(), {
+  const bucket = await getMediaBucket();
+  await bucket.put(key, await file.arrayBuffer(), {
     httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" },
   });
-  const db = await getDb();
-  await db
-    .prepare(
-      "INSERT INTO media (key, name, content_type, size, width, height, uploaded_at, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(key, name, file.type, file.size, width, height, now.getTime(), admin.email)
-    .run();
+  const supabase = await getSupabase();
+  const { error } = await supabase.from("media").insert({
+    key,
+    name,
+    content_type: file.type,
+    size: file.size,
+    width,
+    height,
+    uploaded_at: now.toISOString(),
+    uploaded_by: admin.email,
+  });
+  if (error) {
+    // Without its record nothing would ever find the file again, so take it back out.
+    console.error("Upload not recorded in the media table:", error);
+    await bucket.delete(key).catch((problem) => console.error(`Could not delete ${key}:`, problem));
+    return Response.json({ error: "The image could not be saved. Try again." }, { status: 500 });
+  }
 
   return Response.json({ src: `${MEDIA_PREFIX}${key}`, width, height });
 }

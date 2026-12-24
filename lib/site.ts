@@ -4,9 +4,11 @@
  * The site's public origin, with no trailing slash. Set NEXT_PUBLIC_SITE_URL
  * (e.g. https://uowdtechclub.com) when building for production: canonical
  * links, Open Graph URLs, the sitemap and robots.txt are all built from it.
- * Until it is set they point at localhost, and the build warns about it.
+ * Until it is set they point at localhost, and the build warns about it. The
+ * https:// may be left out: without this, that stopped the build.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const configured = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+export const SITE_URL = (configured.includes("://") ? configured : `https://${configured}`).replace(/\/+$/, "");
 
 if (!process.env.NEXT_PUBLIC_SITE_URL && process.env.NODE_ENV === "production") {
   console.warn("[site] NEXT_PUBLIC_SITE_URL is not set: canonical URLs, Open Graph tags, the sitemap and robots.txt will point at http://localhost:3000.");

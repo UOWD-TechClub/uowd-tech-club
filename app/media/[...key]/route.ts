@@ -1,4 +1,4 @@
-import { getMediaBucket } from "@/lib/cms/db";
+import { getMediaBucket } from "@/lib/media/bucket";
 
 // Serves images uploaded in the admin portal from the MEDIA R2 bucket. Each
 // upload gets a new random key, so a file never changes once served and can
